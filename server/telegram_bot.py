@@ -22,8 +22,8 @@ HELP = (
     "Forward or paste a bank or card SMS and I will add it.\n"
     "/month  this month: income, spent, invested, left\n"
     "/cap food 15000  set a monthly limit (/cap food off to remove)\n"
-    "/tax salary=1440000 80c=130000 80d=24500 80dp=31800 nps=30000 home=200000
-      old or new regime (80d is you and family, 80dp is parents)\n\n"
+    "/tax salary=1440000 80c=130000 80d=24500 80dp=31800 nps=30000 home=200000\n"
+    "old or new regime (80d is you and family, 80dp is parents)\n\n"
     "I only explain. I never say what to buy or sell."
 )
 
