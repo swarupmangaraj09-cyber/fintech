@@ -1,0 +1,515 @@
+<meta charset="utf-8">
+<title>Finance Manager</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A working mobile-style personal money app with sample data for a salaried person in India. Five tabs: Home, Spent, Owe, Own and News. Shows what is left this month, spending by category, loans and card dues, net worth, and plain-language notes on how rate changes, oil prices and the Budget could touch a person's money. Money tracker, net worth tracker, EMI and loan overview.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<style>
+/* Layout: one phone-width column, five tabs along the bottom, all figures are sample data */
+:root{--bg:#F7F5F0;--card:#FFFFFF;--ink:#1B1F23;--ink2:#5B6168;--line:#E4E0D6;--green:#1F6F5B;--greenbg:#DCEBE6;--greenink:#14513F;--chip:#EFEBE0;--chipink:#3D4248;--amber:#9A4A07;--amberbg:#FBEBD7;--track:#E9E5DA;--spd:#D2561F;--spdbg:#FBE4D8;--spdink:#8A3510;--inv:#E3B20B;--invbg:#FBEFC2;--invink:#6A4F00;--warn:#B3261E;--warnbg:#FADCD9;--font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181B;--card:#1D2226;--ink:#EEF0F1;--ink2:#A3AAB0;--line:#2E353A;--green:#5FB79E;--greenbg:#1F3A33;--greenink:#A9E0CF;--chip:#272E33;--chipink:#C9CED2;--amber:#F0B070;--amberbg:#3A2A18;--track:#2B3237;--spd:#F08A57;--spdbg:#40261A;--spdink:#F6BFA0;--inv:#F2C94C;--invbg:#3A3115;--invink:#F5DE8D;--warn:#F28B82;--warnbg:#432220;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14181B;--card:#1D2226;--ink:#EEF0F1;--ink2:#A3AAB0;--line:#2E353A;--green:#5FB79E;--greenbg:#1F3A33;--greenink:#A9E0CF;--chip:#272E33;--chipink:#C9CED2;--amber:#F0B070;--amberbg:#3A2A18;--track:#2B3237;--spd:#F08A57;--spdbg:#40261A;--spdink:#F6BFA0;--inv:#F2C94C;--invbg:#3A3115;--invink:#F5DE8D;--warn:#F28B82;--warnbg:#432220;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+.app{max-width:480px;margin:0 auto;padding:24px 0 112px}
+h1{margin:0;font-size:24px;line-height:1.2;font-weight:700;text-wrap:balance}
+h2{margin:0;font-size:16px;line-height:1.3;font-weight:700}
+p{margin:0}
+.sub{color:var(--ink2);font-size:13px;margin-top:4px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}
+a.card{display:block;color:inherit;text-decoration:none}
+.eyebrow{font-size:12px;font-weight:700;color:var(--green)}
+.big{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.row+.row{margin-top:10px}
+.muted{color:var(--ink2)}
+.small{font-size:12px;line-height:1.4}
+.bar{height:10px;border-radius:5px;background:var(--track);overflow:hidden;margin-top:10px}
+.bar>i{display:block;height:100%;background:var(--spd);border-radius:5px}
+.bar.inv>i{background:var(--inv)}
+.bar.multi{display:flex;height:18px;border-radius:9px;background:var(--green)}.bar.multi>i{flex:none;border-radius:0}.bar.multi>i.s2{background:var(--spd)}.swl{display:inline-block;width:14px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}.swl.g{background:var(--green)}.swl.o{background:var(--spd)}.swl.b{background:var(--inv)}.bar.multi>i.s3{background:var(--inv)}
+.bar.warn>i{background:var(--warn)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:12px;line-height:1;padding:6px 10px;border-radius:999px;background:var(--chip);color:var(--chipink)}
+.chip.mine,.chip.inc{background:var(--greenbg);color:var(--greenink);font-weight:600}
+.chip.spd{background:var(--spdbg);color:var(--spdink);font-weight:600}
+.chip.inv{background:var(--invbg);color:var(--invink);font-weight:600}
+.tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.tag.inc{background:var(--greenbg);color:var(--greenink)}.tag.spd{background:var(--spdbg);color:var(--spdink)}.tag.inv{background:var(--invbg);color:var(--invink)}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-top:8px}.key i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px}.k.inc{background:var(--green)}.k.spd{background:var(--spd)}.k.inv{background:var(--inv)}
+.link{color:var(--green);font-weight:600;font-size:13px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 14px;min-height:44px;font-weight:600;font-size:14px}
+.btn.primary{background:var(--green);border-color:var(--green);color:var(--bg)}
+.btn:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.cat:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.cat{width:100%;text-align:left;background:none;border:0;padding:0;display:block}
+.cat+.cat{margin-top:14px}
+.tx{margin-top:8px;margin-bottom:14px;padding-top:8px;border-top:1px solid var(--line)}
+.tx .row{font-size:13px}
+.pay{display:flex;align-items:center;gap:12px;min-height:44px}
+.pay+.pay{border-top:1px solid var(--line)}
+.pay .grow{flex:1;min-width:0}
+.pill{border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:600;min-height:36px;padding:0 12px;background:none}
+.pill.done{background:var(--greenbg);color:var(--greenink);border-color:transparent}
+.badge{font-size:12px;font-weight:600;padding:4px 8px;border-radius:999px;background:var(--warnbg);color:var(--warn);white-space:nowrap}
+input[type=number],input[type=text],input[type=date],select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;width:100%;min-width:0}
+input[type=range]{width:100%;accent-color:var(--green);min-height:44px}
+label{font-size:13px;font-weight:600;display:block;margin-bottom:6px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.form .full{grid-column:1/-1}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--green);font-weight:600;font-size:14px;text-decoration:none}
+.step{display:flex;gap:10px;margin-top:10px}
+.step b{flex:none;width:22px;height:22px;border-radius:11px;background:var(--green);color:var(--bg);font-size:12px;display:flex;align-items:center;justify-content:center}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:8px max(8px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));z-index:5}
+nav .in{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;min-height:52px;color:var(--ink2);font-size:12px;font-weight:600;text-decoration:none;border-radius:10px}
+.tab[aria-current=page]{color:var(--green);font-weight:700}
+.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.note{font-size:12px;line-height:1.45;color:var(--ink2)}
+.sample{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--amber);background:var(--amberbg);padding:3px 8px;border-radius:6px;margin-bottom:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--chip);padding:4px;border-radius:12px}
+.seg button{border:0;background:none;min-height:40px;border-radius:9px;font-weight:600;font-size:14px;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.alert{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:none;padding:10px 0;min-height:44px;font-size:13px}
+.alert+.alert{border-top:1px solid var(--line)}
+.dot{flex:none;width:8px;height:8px;border-radius:4px;background:var(--warn);margin-top:6px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-top:6px}
+.legend i{display:inline-block;width:16px;height:0;border-top:2px dashed var(--ink2);vertical-align:middle;margin-right:6px}
+.legend i.cap{border-top:2px solid var(--warn)}
+.panel{margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
+.pol{padding:10px 0}.pol+.pol{border-top:1px solid var(--line)}
+.cmp{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:6px 10px;font-size:13px;align-items:baseline}.cmp .h{font-size:12px;font-weight:700;color:var(--ink2)}.cmp .r{text-align:right}.cmp .no{color:var(--ink2)}.cmp .t{font-weight:700;border-top:1px solid var(--line);padding-top:6px}
+.seg.three{grid-template-columns:repeat(3,1fr)}.bar.neu>i{background:var(--ink2)}
+.hit{fill:transparent;cursor:pointer}.hit:hover{fill:var(--chip);fill-opacity:.5}.hit:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.mdet{margin-top:10px;padding:10px 12px;background:var(--bg);border-radius:10px}
+.mdet .row+.row{margin-top:8px}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.capline{display:flex;gap:8px;margin-top:6px}
+.capline input{flex:1}
+@media (prefers-reduced-motion:no-preference){.bar>i{transition:width .3s}}
+</style>
+
+<div class="app" id="app"></div>
+<nav aria-label="Main"><div class="in" id="nav"></div></nav>
+
+<script>
+/* ---------- sample data (all figures are examples) ---------- */
+var INCOME = 120000;
+var OUTLETS_IN = ['The Hindu','The Hindu BusinessLine','Business Standard','Mint','The Economic Times','Financial Express','The Indian Express','PTI'];
+var CATS = [
+  {id:'loans',name:'Loans and EMIs',amt:39300,tx:[['5 Dec','Home loan EMI',32500],['5 Dec','Personal loan EMI',6800]]},
+  {id:'food',name:'Food',amt:9800,tx:[['19 Dec','Grocery store',2150],['14 Dec','Food delivery',640],['9 Dec','Supermarket',3420],['2 Dec','Restaurant',3590]]},
+  {id:'shop',name:'Shopping',amt:5100,tx:[['16 Dec','Online order',3200],['7 Dec','Clothes',1900]]},
+  {id:'bills',name:'Bills',amt:4800,tx:[['12 Dec','Electricity',1850],['10 Dec','Mobile and internet',1450],['3 Dec','Water and gas',1500]]},
+  {id:'transport',name:'Transport',amt:4200,tx:[['18 Dec','Fuel',1800],['11 Dec','Cab rides',1250],['4 Dec','Metro card',1150]]},
+  {id:'other',name:'Other',amt:2700,tx:[['15 Dec','Gift',1500],['6 Dec','Subscription',1200]]},
+  {id:'health',name:'Health',amt:2500,tx:[['13 Dec','Pharmacy',1100],['8 Dec','Doctor visit',1400]]}
+];
+var LOANS = [
+  {id:'home',name:'Home loan',bal:2410000,emi:3250000/100,note:'Floating rate'},
+  {id:'pl',name:'Personal loan',bal:145000,emi:6800,note:'Check if fixed or floating'}
+];
+var CARD = {name:'Credit card',due:18250,limit:300000};
+var INVEST=[{name:'Mutual fund SIP',amt:10000},{name:'PPF',amt:2500},{name:'NPS',amt:2500}];
+var TODAY=new Date('2026-12-21T00:00:00Z');
+var POLICIES=[
+  {kind:'Health',who:'self',name:'Family floater',cover:1000000,prem:24500,renew:'2027-01-25',src:'Found from SMS'},
+  {kind:'Term',name:'Term life',cover:10000000,prem:14200,renew:'2027-03-12',src:'Found from email'},
+  {kind:'Health',who:'parents',name:'Parents\u2019 policy',cover:500000,prem:31800,renew:'2027-04-09',src:'Added by you'},
+  {kind:'Car',name:'Family car',cover:600000,prem:14800,renew:'2027-01-03',src:'Found from SMS'},
+  {kind:'Home',name:'Our home',cover:4000000,prem:6200,renew:'2027-08-20',src:'Found from email'}
+];
+var CARDBILL=[21000,16400,19800,17200,22500,15900,18700,20300,17600,19100,21800,18250];
+var HOMEBAL=[],PLBAL=[];for(var _i=0;_i<12;_i++){HOMEBAL.push(2410000+(11-_i)*15500);PLBAL.push(145000+(11-_i)*5350)}
+var OWEHIST=CARDBILL.map(function(c,i){return HOMEBAL[i]+PLBAL[i]+c});
+var ASSETHIST={'Home (market value)':HOMEBAL.map(function(_,i){return Math.round(6000000/Math.pow(1.005,11-i))}),'Bank savings':[265000,278000,251000,296000,312000,287000,301000,318000,294000,309000,336000,325000],'EPF':HOMEBAL.map(function(_,i){return 420000-(11-i)*14400}),'Mutual funds':[182000,191000,196000,205000,214000,213000,226000,238000,243000,256000,281000,300000],'Fixed deposit':HOMEBAL.map(function(_,i){return Math.round(100000-(11-i)*700)})};
+var YEARINV=[12000,12000,15000,15000,15000,15000,15000,15000,15000,15000,15000,15000];
+var PAYS = [
+  {id:'card',name:'Credit card bill',amt:18250,when:'28 Dec',due:'2026-12-28',kind:'spd'},
+  {id:'home',name:'Home loan EMI',amt:32500,when:'5 Jan',due:'2027-01-05',kind:'spd'},{id:'sip',name:'Mutual fund SIP',amt:10000,when:'5 Jan',kind:'inv'},
+  {id:'pl',name:'Personal loan EMI',amt:6800,when:'5 Jan',due:'2027-01-05',kind:'spd'}
+];
+var ASSETS0 = [
+  {name:'Home (market value)',amt:6000000,kind:'other'},
+  {name:'Bank savings',amt:325000,kind:'other'},
+  {name:'EPF',amt:420000,kind:'inv'},
+  {name:'Mutual funds',amt:300000,kind:'inv'},
+  {name:'Fixed deposit',amt:100000,kind:'inv'}
+];
+var NOTES = {
+  health:{tag:'Health insurance',title:'Health insurance plans compared for 2027',mine:[['Your health insurance','spd']],inds:['Health insurers','Hospitals'],
+    why:'Shown because your family floater renews on 25 Jan 2027.',
+    outlets:['Mint','The Hindu BusinessLine','Business Standard','The Economic Times','Financial Express'],intl:[],
+    touch:['<b>Family floater, \u20B910,00,000 cover, renews 25 Jan 2027.</b> Premiums can change at renewal, and so can what the policy covers.','<b>Parents\u2019 policy, renews 9 Apr 2027.</b> Premiums usually rise as people get older.'],
+    optTitle:'What reports compare for 2027',
+    options:['Premium changes at renewal, waiting periods for existing conditions, room rent limits, co-payment, and the hospital network.','The app shows what those outlets compare. It does not rank insurers or sell a policy.'],
+    steps:['Read your renewal notice for the new premium and any change in cover, before the due date.','Compare cover, waiting periods, room rent limits and co-payment, not just the premium.','If you think of switching, ask about porting. Ask how much waiting-period credit you keep, and port before the renewal date, not after.','Pay by the due date or within the grace period so the policy does not lapse.']},
+  rates:{tag:'Interest rates',title:'When the RBI changes its rate',mine:[['Your home loan','spd'],['Your personal loan','spd']],inds:['Banks','Real estate'],
+    outlets:['Business Standard','The Hindu BusinessLine','Mint','The Economic Times','Financial Express'],intl:[],
+    touch:['<b>Home loan, ₹24,10,000.</b> If the rate is floating, your EMI or the months left can change.','<b>Personal loan, ₹1,45,000.</b> Check whether its rate is fixed or floating.'],
+    sector:['<b>Sensitive to rates:</b> banks and lenders (HDFC Bank, SBI, Bajaj Finance), real estate (DLF, Godrej Properties), cars (Maruti Suzuki).'],
+    steps:['Ask your bank to raise the EMI rather than lengthen the loan. A longer loan means more interest in total.','Compare home loan rates at other lenders and ask your bank to match one. Add up switching fees before moving.','If the rate falls, check that your bank has passed it on to your loan.']},
+  oil:{tag:'Fuel and prices',title:'When crude oil prices swing',mine:[['Your transport','spd'],['Your food','spd']],inds:['Airlines','Paints','Tyres','Oil producers'],
+    outlets:['The Economic Times','Business Standard','Mint','The Hindu BusinessLine','Financial Express'],intl:['Reuters','Bloomberg','Financial Times'],
+    touch:['<b>Transport ₹4,200 and food ₹9,800 this month.</b> Fuel costs reach everyday prices with a delay.'],
+    sector:['<b>Costs go up:</b> airlines (InterGlobe Aviation), paints (Asian Paints, Berger Paints), tyres (MRF, Apollo Tyres), fuel retailers (Indian Oil, BPCL, HPCL).','<b>May gain:</b> oil and gas producers (ONGC, Oil India).'],
+    steps:['Watch transport and food spending first. That is where higher fuel costs show up.','Check how much of your monthly limit is left before bigger purchases.','Keep a small buffer in the month for price rises in fuel and groceries.']},
+  budget:{tag:'Tax and policy',title:'When the Budget changes tax rules',mine:[['Your salary','inc'],['Your EPF','inv']],inds:['Tax-saving options'],
+    outlets:['The Hindu','Mint','The Economic Times','Business Standard','The Indian Express'],intl:[],
+    touch:['<b>Salary.</b> Changes to tax slabs can change your take-home pay.','<b>EPF, ₹4,20,000.</b> Contributions are one of the usual places people look for tax savings.'],
+    options:['EPF and PPF, life and health insurance premiums, NPS, and home loan interest and principal.','Which of these count depends on the tax regime you pick and that year\u2019s rules.'],
+    steps:['Compare both tax regimes using your own income and deductions. The better one can change from year to year.','List the deductions you can still claim, and keep proof for each.','Check your next payslip for the effect on take-home pay. A chartered accountant can confirm what applies to you.']}
+};
+var MON='JFMAMJJASOND';
+var YEAR={
+  food:[9200,9500,10100,9000,9600,10400,9300,9700,10200,9400,10800,9800],
+  transport:[3800,4100,3900,4400,4600,4200,3700,4000,4300,4500,4700,4200],
+  shop:[6200,4800,5400,5000,7600,4500,5200,6800,5100,5600,9300,5100],
+  bills:[4600,4700,4500,4800,5300,5400,5100,4900,4600,4700,4800,4800],
+  health:[1200,3400,1800,900,2200,1500,4100,1300,1700,2000,1600,2500],
+  other:[2100,3300,2400,2800,1900,2500,3600,2200,2600,3000,2900,2700]
+};
+YEAR.loans=[39300,39300,39300,39300,39300,39300,39300,39300,39300,39300,39300,39300];YEAR.cardbill=CARDBILL;YEAR.invall=YEARINV;
+var INVYEAR={sip:[7000,7000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000],ppf:[2500,2500,2500,2500,2500,2500,2500,2500,2500,2500,2500,2500],nps:[2500,2500,2500,2500,2500,2500,2500,2500,2500,2500,2500,2500]};
+YEAR.invsip=INVYEAR.sip;YEAR.invppf=INVYEAR.ppf;YEAR.invnps=INVYEAR.nps;
+var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var NEWSCAT={oil:{cats:['transport','food'],why:'Oil price swings may raise this.'}};
+/* ---------- helpers & saved state ---------- */
+function inr(n){return '\u20B9'+Math.round(n).toLocaleString('en-IN')}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var S={invSel:'all',sel:{spent:11,owe:11,own:11},asset:'Home (market value)',view:{owe:'now',own:'now'},senior:false,taxYear:'2026-27',policies:null,limit:80000,paid:{},assets:null,open:null,mode:'month',caps:{transport:5000,food:15000}};
+try{var raw=localStorage.getItem('fm-state');if(raw){var j=JSON.parse(raw);if(j.limit)S.limit=j.limit;if(j.paid)S.paid=j.paid;if(j.assets)S.assets=j.assets;if(j.caps)S.caps=j.caps;if(j.policies)S.policies=j.policies}}catch(e){}
+S.assets&&S.assets.forEach(function(a){if(!a.kind){a.kind=(a.name==='EPF'||a.name==='Mutual funds'||a.name==='Fixed deposit')?'inv':'other'}});
+if(!S.policies)S.policies=[];
+POLICIES.forEach(function(x){if(!S.policies.some(function(q){return q.name===x.name&&q.kind===x.kind}))S.policies.push(Object.assign({},x))});
+S.policies.forEach(function(q){if(!q.who)q.who=/parent/i.test(q.name)?'parents':'self'});
+if(!S.assets)S.assets=ASSETS0.map(function(a){return {name:a.name,amt:a.amt,kind:a.kind}});
+function save(){try{localStorage.setItem('fm-state',JSON.stringify({limit:S.limit,paid:S.paid,assets:S.assets,caps:S.caps,policies:S.policies}))}catch(e){}}
+function avg(a){return a.reduce(function(x,y){return x+y},0)/a.length}
+function newsFor(id){var r=[];Object.keys(NEWSCAT).forEach(function(k){if(NEWSCAT[k].cats.indexOf(id)>-1)r.push(NEWSCAT[k].why)});return r}
+function alerts(){var out=[];CATS.forEach(function(c){var cap=S.caps[c.id];if(!cap)return;var p=c.amt/cap,t=[];
+  if(p>=1)t.push(inr(c.amt)+' spent, over your '+inr(cap)+' cap.');
+  else if(p>=0.8)t.push(inr(c.amt)+' of your '+inr(cap)+' cap used.');
+  newsFor(c.id).forEach(function(w){t.push(w)});
+  if(t.length)out.push({id:c.id,text:c.name+': '+t.join(' ')})});
+  return out}
+function chart(id,cap,label,sel,key,col){sel=sel==null?11:sel;var v=YEAR[id],a=avg(v),mx=Math.max.apply(null,v.concat([cap||0]))*1.12,W=300,H=110,bw=16,gap=(W-12*bw)/11;
+  function y(x){return (H-x/mx*H).toFixed(1)}
+  var s='<svg viewBox="0 0 '+W+' '+(H+16)+'" width="100%" role="group" aria-label="'+(label||'Spending on '+id)+' each month this year, average '+inr(a)+' a month'+(cap?', cap '+inr(cap):'')+'">';
+  v.forEach(function(x,i){var X=i*(bw+gap);s+='<rect x="'+X.toFixed(1)+'" y="'+y(x)+'" width="'+bw+'" height="'+(H-y(x)).toFixed(1)+'" rx="3" fill="'+(col||'var(--spd)')+'" opacity="'+(i===sel?1:.45)+'"><title>'+MONTHS[i]+' '+inr(x)+'</title></rect><text x="'+(X+bw/2).toFixed(1)+'" y="'+(H+12)+'" text-anchor="middle" font-size="9" fill="var(--ink2)">'+MON[i]+'</text>'});
+  s+='<line x1="0" x2="'+W+'" y1="'+y(a)+'" y2="'+y(a)+'" stroke="var(--ink2)" stroke-width="1.2" stroke-dasharray="4 3"/>';
+  if(cap)s+='<line x1="0" x2="'+W+'" y1="'+y(cap)+'" y2="'+y(cap)+'" stroke="var(--warn)" stroke-width="1.8"/>';
+  if(key)v.forEach(function(x,i){var X=i*(bw+gap)-gap/2;s+='<rect class="hit" data-sel="'+key+':'+i+'" x="'+X.toFixed(1)+'" y="0" width="'+(bw+gap).toFixed(1)+'" height="'+(H+16)+'" tabindex="0" role="button" aria-label="'+MONTHS[i]+', '+inr(x)+'" aria-pressed="'+(i===sel)+'"/>'});
+  return s+'</svg><div class="legend"><span><i></i>Average '+inr(a)+'</span>'+(cap?'<span><i class="cap"></i>Your cap '+inr(cap)+'</span>':'')+'</div>'+(key?'<p class="note" style="margin-top:4px">Tap a bar to see that month.</p>':'')}
+function monthDetail(c,cap){var v=YEAR[c.id],i=S.sel.spent,a=avg(v),x=v[i],pv=i>0?v[i-1]:null,d=(x-a)/a*100;
+  return '<div class="mdet"><p style="font-weight:600">'+MONTHS[i]+' 2026: '+inr(x)+'</p><p class="small muted" style="margin-top:2px">'+(Math.abs(d)<0.05?'Same as':fmt(Math.abs(d))+'% '+(d>0?'above':'below'))+' your '+inr(a)+' average'+(pv!=null?'. '+(x>pv?'Up ':x<pv?'Down ':'No change ')+(x===pv?'':inr(Math.abs(x-pv)))+' from '+MONTHS[i-1]:'')+'.'+(cap?' Against today\u2019s cap: '+(x>cap?inr(x-cap)+' over '+inr(cap):inr(cap-x)+' under '+inr(cap))+'.':'')+'</p></div>'}
+function goCat(id){S.open=id;S.mode='month';if(location.hash==='#spent')route();else location.hash='spent'}
+function fmt(x){return (Math.round(x*10)/10).toString()}
+function daysTo(d){return Math.round((new Date(d+'T00:00:00Z')-TODAY)/864e5)}
+function dfmt(d){return new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}
+function insAlerts(){var out=[];S.policies.forEach(function(p){var n=daysTo(p.renew);if(n>=0&&n<=60)out.push({to:p.kind==='Health'?'#news-health':'#own',text:p.name+' ('+p.kind.toLowerCase()+' insurance) renews in '+n+' days.'+(p.kind==='Health'?' See how plans are being compared.':'')})});return out}
+function invested(){return INVEST.reduce(function(s,x){return s+x.amt},0)}
+function key(){return '<div class="key"><span><i class="k inc"></i>Income</span><span><i class="k spd"></i>Spent</span><span><i class="k inv"></i>Invested</span></div>'}
+function invYear(){
+  var names={all:'All investments',sip:'Mutual fund SIP',ppf:'PPF',nps:'NPS'},sn=names[S.invSel]?S.invSel:'all',key='inv'+sn,v=YEAR[key],a=avg(v),tot=sumTo(v),hi=Math.max.apply(null,v),hm=MONTHS[v.indexOf(hi)],i=S.sel.own,x=v[i],pv=i>0?v[i-1]:null,d=a?(x-a)/a*100:0;
+  var chips=Object.keys(names).map(function(k){return '<button class="pill" data-inv="'+k+'" aria-pressed="'+(k===sn)+'">'+names[k]+'</button>'}).join('');
+  var brk=sn==='all'?'<div style="margin-top:8px">'+[['Mutual fund SIP','invsip'],['PPF','invppf'],['NPS','invnps']].map(function(r){return '<div class="row small"><span>'+r[0]+'</span><b>'+inr(YEAR[r[1]][i])+'</b></div>'}).join('')+'</div>':'';
+  var det='<div class="mdet"><p style="font-weight:600">'+MONTHS[i]+' 2026: '+inr(x)+'</p><p class="small muted" style="margin-top:2px">'+fmt(x/INCOME*100)+'% of that month\u2019s income. '+(Math.abs(d)<0.05?'Same as':fmt(Math.abs(d))+'% '+(d>0?'above':'below'))+' your '+inr(a)+' average'+(pv!=null?'. '+(x>pv?'Up ':x<pv?'Down ':'No change')+(x===pv?'':inr(Math.abs(x-pv)))+' from '+MONTHS[i-1]:'')+'.</p>'+brk+'</div>';
+  return '<div class="card"><div class="row"><h2 style="color:var(--invink)">Invested, past 12 months</h2><span class="tag inv">Not counted as spent</span></div><p class="big" style="font-size:24px;margin-top:6px">'+inr(tot)+'</p><p class="small muted">put in over the year, about '+fmt(tot/(INCOME*12)*100)+'% of income. Average '+inr(a)+' a month, highest '+inr(hi)+' in '+hm+'.</p>'+
+  '<div class="chips" style="margin-top:10px">'+chips+'</div><div style="margin-top:10px">'+chart(key,null,names[sn]+' invested',S.sel.own,'own','var(--inv)')+'</div>'+det+'</div>'}
+function invCard(yr){if(yr)return invYear();var t=invested(),a=avg(YEARINV),v=yr?a:t;return '<div class="card"><div class="row"><h2 style="color:var(--invink)">Invested</h2><span class="tag inv">Not counted as spent</span></div><p class="big" style="font-size:24px;margin-top:6px">'+inr(v)+'</p><p class="small muted">'+(yr?'a month, on average':'this month')+'</p><div class="bar inv" role="img" aria-label="'+Math.round(v/INCOME*100)+' percent of income invested"><i style="width:'+Math.round(v/INCOME*100)+'%"></i></div>'+(yr?'':'<div style="margin-top:10px">'+INVEST.map(function(x){return '<div class="row"><span>'+esc(x.name)+'</span><b>'+inr(x.amt)+'</b></div>'}).join('')+'</div>')+'</div>'}
+function spent(){return CATS.reduce(function(s,c){return s+c.amt},0)}
+function owed(){return LOANS.reduce(function(s,l){return s+l.bal},0)+CARD.due}
+function owned(){return S.assets.reduce(function(s,a){return s+a.amt},0)}
+var ICON={tax:'<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',home:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',spent:'<path d="M5 20V10M12 20V4M19 20v-7"/>',owe:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>',own:'<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',news:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'};
+var TABS=[['home','Home'],['spent','Spent'],['owe','Owe'],['own','Own'],['tax','Tax'],['news','News']];
+function noteBlock(k){var n=NOTES[k];return n}
+/* ---------- screens ---------- */
+function vHome(){
+  var sp=spent(),inv=invested(),left=INCOME-sp-inv,al=alerts().concat(insAlerts());
+  var ps=sp/INCOME*100,pi=inv/INCOME*100,pl=100-ps-pi;
+  var pays=PAYS.map(function(p){var d=S.paid[p.id];return '<div class="pay"><div class="grow"><div style="font-weight:600">'+esc(p.name)+' <span class="tag '+p.kind+'">'+(p.kind==='inv'?'Invest':'Spend')+'</span></div><div class="small muted">'+esc(p.when)+' · '+inr(p.amt)+'</div></div><button class="pill'+(d?' done':'')+'" data-pay="'+p.id+'" aria-pressed="'+(d?'true':'false')+'">'+(d?'Done':'Mark done')+'</button></div>'}).join('');
+  var alh=al.map(function(a){var inner='<span class="dot"></span><span>'+esc(a.text)+' <span class="link">See</span></span>';return a.to?'<a class="alert" href="'+a.to+'" style="text-decoration:none;color:inherit">'+inner+'</a>':'<button class="alert" data-goto="'+a.id+'">'+inner+'</button>'}).join('');
+  return '<h1>This month</h1><p class="sub">December 2026 · sample figures</p>'+key()+'<div class="stack" style="margin-top:16px">'+
+  '<div class="card"><p class="small muted">Left after spending and investing</p><p class="big">'+inr(left)+'</p>'+
+  '<div class="row small" style="margin-top:12px"><span><i class="swl g"></i>Income</span><b>'+inr(INCOME)+'</b></div>'+
+  '<div class="row small" style="margin-top:6px"><span><i class="swl o"></i>Spent</span><b>'+inr(sp)+'</b></div>'+
+  '<div class="row small" style="margin-top:6px"><span><i class="swl b"></i>Invested</span><b>'+inr(inv)+'</b></div>'+
+  '<div class="bar multi" style="margin-top:10px" role="img" aria-label="Income bar. '+fmt(ps)+' percent taken by spending, '+fmt(pi)+' percent by investing, '+fmt(pl)+' percent left"><i class="s2" style="width:'+ps+'%"></i><i class="s3" style="width:'+pi+'%"></i></div>'+
+  '<div class="row small muted" style="margin-top:6px;flex-wrap:wrap"><span><i class="swl o"></i>'+fmt(ps)+'% spent</span><span><i class="swl b"></i>'+fmt(pi)+'% invested</span><span><i class="swl g"></i>'+fmt(pl)+'% left</span></div><p class="note" style="margin-top:6px">Percent of income, which is 100%. The green bar is your income. Spending and investing are taken out of it. What stays green is left.</p>'+
+'</div>'+
+  (al.length?'<div class="card"><h2>Heads up</h2>'+alh+'</div>':'')+
+  '<div class="two"><a class="card" href="#own"><p class="small muted">You own</p><p style="font-size:18px;font-weight:700">'+inr(owned())+'</p></a><a class="card" href="#owe"><p class="small muted">You owe</p><p style="font-size:18px;font-weight:700">'+inr(owed())+'</p></a></div>'+
+  '<div class="card"><h2>Coming up</h2><div style="margin-top:6px">'+pays+'</div></div>'+
+  '<a class="card" href="#news-rates"><p class="eyebrow">In the news</p><h2 style="margin-top:2px">When the RBI changes its rate</h2><p class="small muted" style="margin-top:6px">Touches your home loan and personal loan.</p><p class="link" style="margin-top:8px">See what it means \u2192</p></a>'+
+  '</div>';
+}
+function vSpent(){
+  var sp=spent(),left=S.limit-sp,pct=Math.min(100,Math.round(sp/S.limit*100)),over=left<0,yr=S.mode==='year';
+  var al=alerts();
+  var vals=CATS.map(function(c){return {c:c,v:yr?(YEAR[c.id]?avg(YEAR[c.id]):c.amt):c.amt}});
+  var tot12=function(r){return Math.round(r.v*12)};
+  vals.sort(function(a,b){return b.v-a.v});
+  var max=vals[0].v;
+  var rows=vals.map(function(r){var c=r.c,cap=S.caps[c.id],o=S.open===c.id,has=!!YEAR[c.id],p=cap?c.amt/cap:0;
+    var tg=[];if(cap&&p>=1)tg.push('Over cap');else if(cap&&p>=0.8)tg.push('Near cap');if(cap&&newsFor(c.id).length)tg.push('News may raise this');
+    var tags=tg.length?'<div style="margin-top:6px">'+tg.map(function(t){return '<span class="badge" style="margin-right:6px">'+t+'</span>'}).join('')+'</div>':'';
+    var barPct=(cap&&!yr)?Math.min(100,Math.round(p*100)):Math.round(r.v/max*100);
+    var line=(cap&&!yr)?'<p class="small muted" style="margin-top:4px">'+inr(c.amt)+' of '+inr(cap)+' cap</p>':(yr?'<p class="small muted" style="margin-top:4px">'+inr(Math.round(r.v))+' a month, on average</p>':'');
+    var panel='';
+    if(o){
+      if(has){
+        var a=avg(YEAR[c.id]),hi=Math.max.apply(null,YEAR[c.id]),hm=MONTHS[YEAR[c.id].indexOf(hi)],sug=Math.ceil(a/500)*500;
+        panel='<div class="panel"><p style="font-weight:600">'+esc(c.name)+(yr?' over the year':' this month')+'</p>'+(yr?chart(c.id,cap,null,S.sel.spent,'spent')+monthDetail(c,cap)+
+        '<p class="small muted" style="margin-top:6px">Average '+inr(a)+' a month. Highest '+inr(hi)+' in '+hm+'. This month '+inr(c.amt)+'. Jan to Dec 2026, sample figures.</p>':
+        '<p style="font-size:20px;font-weight:700;margin-top:4px">'+inr(c.amt)+'</p><p class="small muted" style="margin-top:2px">spent in December 2026'+(cap?', of your '+inr(cap)+' cap':'')+'. A usual month is '+inr(Math.round(a))+'. See the Past 12 months tab for the year.</p>')+
+        (c.id==='loans'?'<p class="note" style="margin-top:8px">EMIs are fixed, so no cap is needed. To see how much of each loan is left, open the Owe tab.</p>':'<form class="capf" data-cap="'+c.id+'" style="margin-top:12px"><label for="cap-'+c.id+'">Monthly cap for '+esc(c.name.toLowerCase())+' (\u20B9)</label><div class="capline"><input id="cap-'+c.id+'" type="number" inputmode="numeric" min="100" step="100" value="'+(cap||'')+'" placeholder="'+sug+'"><button class="btn primary" type="submit">Save cap</button></div>'+
+        '<div class="capline"><button class="btn" type="button" data-sug="'+c.id+':'+sug+'" style="flex:1">Use '+inr(sug)+' (average, rounded up)</button>'+(cap?'<button class="btn" type="button" data-nocap="'+c.id+'">Remove</button>':'')+'</div>'+
+        '<p class="note" style="margin-top:6px">You get a heads-up at 80% of the cap, and when news could push this spending up.</p></form>')+'</div>';
+      }else{
+        panel='<div class="panel"><p class="note">These are fixed payments, so no cap is needed.</p></div>';
+      }
+      if(!yr||!has)panel+='<div class="tx">'+(!yr?'<p class="small muted" style="margin-bottom:4px">Each payment in December</p>':'')+c.tx.map(function(t){return '<div class="row"><span class="muted">'+esc(t[0])+' · '+esc(t[1])+'</span><span>'+inr(t[2])+'</span></div>'}).join('')+'</div>';
+      else panel+='<div class="tx"><p class="small muted" style="margin-bottom:4px">This month</p>'+c.tx.map(function(t){return '<div class="row"><span class="muted">'+esc(t[0])+' · '+esc(t[1])+'</span><span>'+inr(t[2])+'</span></div>'}).join('')+'</div>';
+    }
+    return '<button class="cat" data-cat="'+c.id+'" aria-expanded="'+o+'"><div class="row"><span style="font-weight:600">'+esc(c.name)+'</span><span'+(yr?' style="font-size:20px;font-weight:700"':'')+'>'+inr(yr?tot12(r):r.v)+'</span></div>'+tags+'<div class="bar'+((cap&&!yr&&p>=0.8)?' warn':'')+'" style="height:8px;margin-top:6px"><i style="width:'+barPct+'%"></i></div>'+line+'</button>'+panel;
+  }).join('');
+  var head;
+  if(yr){var tot=CATS.reduce(function(s,c){return s+(YEAR[c.id]?avg(YEAR[c.id]):c.amt)},0);
+    head='<div class="card"><p class="small muted">Total spent, last 12 months</p><p class="big">'+inr(Math.round(tot*12))+'</p><p class="small muted" style="margin-top:4px">'+inr(Math.round(tot))+' a month, on average</p><p class="small muted" style="margin-top:8px">Tap a line to see its year and set a cap you can keep. Sample figures.</p></div>';
+  }else{
+    head='<div class="card"><div class="row"><div><p class="small muted">Spent so far</p><p class="big">'+inr(sp)+'</p></div><div style="text-align:right"><p class="small muted">Monthly limit</p><p style="font-size:18px;font-weight:700">'+inr(S.limit)+'</p></div></div>'+
+    '<div class="bar'+(over?' warn':'')+'" role="img" aria-label="'+pct+' percent of limit used"><i style="width:'+pct+'%"></i></div>'+
+    '<p class="small muted" style="margin-top:8px">'+(over?inr(-left)+' over your limit.':inr(left)+' left under your limit.')+'</p>'+
+    '<div class="form"><div class="full"><label for="lim">Change your overall monthly limit (\u20B9)</label><input id="lim" type="number" inputmode="numeric" min="1000" step="1000" value="'+S.limit+'"></div></div></div>';
+  }
+  var heads=al.length?'<div class="card"><h2>Heads up</h2>'+al.map(function(a){return '<div class="alert"><span class="dot"></span><span>'+esc(a.text)+'</span></div>'}).join('')+'</div>':'';
+  return '<h1>Where it went</h1><p class="sub">December 2026 · sample figures</p>'+key()+'<div class="stack" style="margin-top:16px">'+
+  '<div class="seg" role="group" aria-label="Period"><button data-mode="month" aria-pressed="'+!yr+'">This month</button><button data-mode="year" aria-pressed="'+yr+'">Past 12 months</button></div>'+
+  head+(yr?'':heads)+'<div class="card">'+rows+'</div><p class="note">Money you put into investments is not spending. You can see it on the Own tab.</p></div>';
+}
+function payCard(){
+  var items=PAYS.filter(function(p){return p.kind==='spd'}).map(function(p){return {p:p,n:daysTo(p.due)}}).sort(function(a,b){return a.n-b.n});
+  var rows=items.map(function(o){var p=o.p,d=S.paid[p.id],soon=!d&&o.n<=7;
+    var why=p.id==='card'?'Pay the full bill by this date: no interest and no late mark on your credit report.':'Pay by this date: it counts as on time on your credit report.';
+    return '<div class="pol"><div class="row"><div style="min-width:0"><div style="font-weight:600">'+esc(p.name)+'</div><div class="small muted">Pay by '+dfmt(p.due)+' · '+inr(p.amt)+'</div></div>'+(d?'<span class="tag inc">Paid on time</span>':(soon?'<span class="badge">Due in '+o.n+' days</span>':'<span class="small muted">in '+o.n+' days</span>'))+'</div>'+
+    '<p class="small" style="margin-top:4px">'+why+'</p><div style="margin-top:6px"><button class="pill'+(d?' done':'')+'" data-pay="'+p.id+'" aria-pressed="'+(d?'true':'false')+'">'+(d?'Paid':'Mark paid')+'</button></div></div>'}).join('');
+  return '<div class="card"><h2>Payments due</h2><p class="small muted" style="margin-top:4px">Pay each one by its date. You get a reminder 3 days and 1 day before.</p><div style="margin-top:6px">'+rows+'</div></div>'}
+function cardUse(){var u=CARD.due/CARD.limit*100;
+  return '<div class="card"><h2>Credit card use</h2><p style="margin-top:6px"><b>'+inr(CARD.due)+'</b> of your <b>'+inr(CARD.limit)+'</b> limit, about '+fmt(u)+'%.</p><div class="bar" role="img" aria-label="'+fmt(u)+' percent of the card limit used"><i style="width:'+u+'%"></i></div><p class="note" style="margin-top:8px">A common rule of thumb is to stay under about 30% of the limit. Banks often report your balance as of the statement date (the 20th here), so paying the card down before the next statement date, 20 Jan, can show a lower balance.</p></div>'}
+function scoreCard(){return '<div class="card"><h2>What helps your credit score</h2>'+
+  ['Pay every bill and EMI by its due date. Payment history is the biggest part of a score.','Keep card use low compared with your limit, and pay the full bill rather than the minimum.','Avoid applying for several loans or cards close together. Each application is recorded.'].map(function(t,i){return '<div class="step"><b>'+(i+1)+'</b><p style="font-size:13px">'+esc(t)+'</p></div>'}).join('')+
+  '<p class="note" style="margin-top:10px">The app does not show or predict your score. Paying on time helps, but nobody can promise how much a score will change. Your score comes from the credit bureaus.</p></div>'}
+var ANAME={'Bank savings':'Emergency fund (bank savings)'};var ALBL={'Bank savings':'Emergency fund','Mutual funds':'Mutual funds','Home (market value)':'Housing value','EPF':'EPF','Fixed deposit':'Deposit'};
+function aname(n){return ANAME[n]||n}
+function lk(n){return n>=1e7?(n/1e7).toFixed(2)+' Cr':n>=1e5?(n/1e5).toFixed(1)+' L':Math.round(n/1000)+'k'}
+function lineChart(v,color,label,sel,key){var W=300,H=110,L=46,n=v.length;sel=sel==null?n-1:sel;var mn=Math.min.apply(null,v),mx=Math.max.apply(null,v),pad=(mx-mn)*.2||mx*.05,lo=mn-pad,hi=mx+pad;
+  function X(i){return L+i*(W-L-8)/(n-1)}function Y(x){return 6+(1-(x-lo)/(hi-lo))*(H-12)}
+  var pts=v.map(function(x,i){return X(i).toFixed(1)+','+Y(x).toFixed(1)});
+  var s='<svg viewBox="0 0 '+W+' '+(H+16)+'" width="100%" role="group" aria-label="'+esc(label)+' each month this year, from '+inr(v[0])+' in January to '+inr(v[n-1])+' in December">';
+  [hi,(hi+lo)/2,lo].forEach(function(t){var y=Y(t);s+='<line x1="'+L+'" x2="'+W+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(L-6)+'" y="'+(y+3).toFixed(1)+'" text-anchor="end" font-size="9" fill="var(--ink2)">'+lk(t)+'</text>'});
+  s+='<path d="M'+X(0).toFixed(1)+','+H+' L'+pts.join(' L')+' L'+X(n-1).toFixed(1)+','+H+' Z" fill="'+color+'" opacity=".12"/><polyline points="'+pts.join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><line x1="'+X(sel).toFixed(1)+'" x2="'+X(sel).toFixed(1)+'" y1="0" y2="'+H+'" stroke="'+color+'" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/><circle cx="'+X(sel).toFixed(1)+'" cy="'+Y(v[sel]).toFixed(1)+'" r="4" fill="'+color+'"/>';
+  for(var i=0;i<n;i++)s+='<text x="'+X(i).toFixed(1)+'" y="'+(H+12)+'" text-anchor="middle" font-size="9" fill="var(--ink2)">'+MON[i]+'</text>';
+  if(key)for(var j=0;j<n;j++){var cw=(W-L-8)/(n-1);s+='<rect class="hit" data-sel="'+key+':'+j+'" x="'+(X(j)-cw/2).toFixed(1)+'" y="0" width="'+cw.toFixed(1)+'" height="'+(H+16)+'" tabindex="0" role="button" aria-label="'+MONTHS[j]+', '+inr(v[j])+'" aria-pressed="'+(j===sel)+'"/>'}
+  return s+'</svg><p class="note" style="margin-top:4px">Tap a month to see it. The chart zooms in on the range, so it does not start at zero. Jan to Dec 2026, sample figures.</p>'}
+function viewSeg(tab){var y=S.view[tab]==='year';return '<div class="seg" role="group" aria-label="Period"><button data-view="'+tab+':now" aria-pressed="'+!y+'">Now</button><button data-view="'+tab+':year" aria-pressed="'+y+'">Past 12 months</button></div>'}
+function sumTo(a){return a.reduce(function(x,y){return x+y},0)}
+function ownHist(){var extra=S.assets.slice(ASSETS0.length),exAll=sumTo(extra.map(function(a){return a.amt})),exInv=sumTo(extra.filter(function(a){return a.kind==='inv'}).map(function(a){return a.amt}));
+  var names=Object.keys(ASSETHIST),owned=[],inv=[];
+  for(var i=0;i<12;i++){var o=0,v=0;names.forEach(function(nm){var x=ASSETHIST[nm][i];o+=x;var a=ASSETS0.filter(function(q){return q.name===nm})[0];if(a&&a.kind==='inv')v+=x});
+    if(i===11){o+=exAll;v+=exInv}owned.push(o);inv.push(v)}
+  return {owned:owned,inv:inv,net:owned.map(function(x,i){return x-OWEHIST[i]})}}
+function chg(a,b,up){var d=b-a;return (d>=0?'up ':'down ')+inr(Math.abs(d))}
+function dlt(a,b){var d=b-a;return d===0?'no change':(d>0?'up ':'down ')+inr(Math.abs(d))}
+function arrow(a,b){return b<a?'\u25BC ':b>a?'\u25B2 ':''}
+function oweDetail(){var i=S.sel.owe,p=i>0?i-1:null;
+  function row(nm,arr){var x=arr[i];return '<div class="row small"><span>'+nm+'</span><span style="text-align:right"><b>'+inr(x)+'</b>'+(p!=null?'<br><span class="muted">'+arrow(arr[p],x)+dlt(arr[p],x)+' from '+MONTHS[p]+'</span>':'')+'</span></div>'}
+  var dec=0;for(var k=1;k<12;k++)if(HOMEBAL[k]+PLBAL[k]<HOMEBAL[k-1]+PLBAL[k-1])dec++;
+  return '<div class="mdet"><p style="font-weight:600">'+MONTHS[i]+' 2026</p><div style="margin-top:8px">'+row('Home loan',HOMEBAL)+row('Personal loan',PLBAL)+row('Credit card bill',CARDBILL)+row('Total owed',OWEHIST)+'</div><p class="note" style="margin-top:8px">Your two loans went down in '+dec+' of 11 months. Tap another month to compare.</p></div>'}
+function oweYear(){
+  var t=OWEHIST,first=t[0],last=t[11],dn=first-last,ca=avg(CARDBILL),hi=Math.max.apply(null,CARDBILL),hm=MONTHS[CARDBILL.indexOf(hi)];
+  var rows=[['Home loan',HOMEBAL],['Personal loan',PLBAL]].map(function(r){var a=r[1][0],b=r[1][11];return '<div class="row"><div><div style="font-weight:600">'+r[0]+'</div><div class="small muted">'+inr(a)+' in Jan, '+inr(b)+' now</div></div><div class="small" style="text-align:right">Paid down <b>'+inr(a-b)+'</b></div></div>'}).join('');
+  return '<h1>What I owe</h1><p class="sub">Past 12 months · sample figures</p>'+key()+'<div class="stack" style="margin-top:16px">'+viewSeg('owe')+
+  '<div class="card"><p class="small muted">Total owed</p><p class="big">'+inr(last)+'</p><p class="small muted" style="margin-top:4px">'+inr(first)+' in Jan. '+(dn>=0?'Down ':'Up ')+inr(Math.abs(dn))+', about '+fmt(Math.abs(dn)/first*100)+'%, over the year.</p><div style="margin-top:8px">'+lineChart(t,'var(--ink2)','Total owed',S.sel.owe,'owe')+'</div>'+oweDetail()+'</div>'+
+  '<div class="card"><h2 style="margin-bottom:10px">How each one changed</h2>'+rows+'<div class="row"><div><div style="font-weight:600">Credit card</div><div class="small muted">Bill averaged '+inr(ca)+' a month</div></div><div class="small" style="text-align:right">Highest <b>'+inr(hi)+'</b> in '+hm+'</div></div></div>'+
+  '<div class="card"><h2>Credit card bill each month</h2>'+chart('cardbill',null,'Credit card bill',S.sel.owe,'owe')+'<p class="small muted" style="margin-top:6px">Average '+inr(ca)+' a month, about '+fmt(ca/CARD.limit*100)+'% of your '+inr(CARD.limit)+' limit. This month '+inr(CARDBILL[11])+'.</p></div>'+
+  '<div class="card"><div class="row"><h2>What went out for debts</h2><span class="tag spd">Counted as spent</span></div><div class="row small" style="margin-top:10px"><span>EMIs (home and personal loan)</span><b>'+inr(39300*12)+'</b></div><div class="row small"><span>Credit card bills</span><b>'+inr(sumTo(CARDBILL))+'</b></div><p class="note" style="margin-top:8px">Part of each EMI is interest, which does not reduce what you owe. Your loan statement shows the split.</p></div></div>';
+}
+function ownDetail(h){var i=S.sel.own,p=i>0?i-1:null,o=h.owned,w=OWEHIST,n=h.net;
+  function row(nm,arr){return '<div class="row small"><span>'+nm+'</span><span style="text-align:right"><b>'+inr(arr[i])+'</b>'+(p!=null?'<br><span class="muted">'+arrow(arr[p],arr[i])+dlt(arr[p],arr[i])+' from '+MONTHS[p]+'</span>':'')+'</span></div>'}
+  return '<div class="mdet"><p style="font-weight:600">'+MONTHS[i]+' 2026</p><div style="margin-top:8px">'+row('What you own',o)+row('What you owe',w)+row('Net worth',n)+'</div></div>'}
+function assetDetail(nm){var a=ASSETHIST[nm],i=S.sel.own,x=a[i],p=i>0?a[i-1]:null,pc=p?(x-p)/p*100:null,yr=(a[11]-a[0])/a[0]*100,mo=(Math.pow(a[11]/a[0],1/11)-1)*100;
+  var extra='';
+  if(nm==='Bank savings')extra='<p class="small" style="margin-top:8px">This covers about <b>'+fmt(x/spent())+' months</b> of your current spending ('+inr(spent())+'). A common rule of thumb is 3 to 6 months.</p>';
+  if(nm==='Home (market value)')extra='<p class="small" style="margin-top:8px">Up <b>'+fmt(yr)+'%</b> over the year, about <b>'+fmt(mo)+'% a month</b>. This is an estimate of market value, not a sale price.</p>';
+  return '<div class="mdet"><p style="font-weight:600">'+MONTHS[i]+' 2026: '+inr(x)+'</p>'+(p!=null?'<p class="small muted" style="margin-top:2px">'+arrow(p,x)+dlt(p,x)+' ('+(pc>=0?'+':'')+fmt(pc)+'%) from '+MONTHS[i-1]+'</p>':'<p class="small muted" style="margin-top:2px">First month of the year.</p>')+extra+'<p class="small muted" style="margin-top:8px">Over 12 months: '+(yr>=0?'up ':'down ')+fmt(Math.abs(yr))+'%</p></div>'}
+function ownYear(){
+  var h=ownHist(),o=h.owned,n=h.net,iv=h.inv,names=Object.keys(ASSETHIST),extra=S.assets.slice(ASSETS0.length);
+  var rows=names.map(function(nm){var a=ASSETHIST[nm],k=ASSETS0.filter(function(q){return q.name===nm})[0].kind;return '<div class="row"><div><div style="font-weight:600">'+esc(aname(nm))+(k==='inv'?' <span class="tag inv">Invested</span>':'')+'</div><div class="small muted">'+inr(a[0])+' in Jan, '+inr(a[11])+' now</div></div><div class="small" style="text-align:right">'+chg(a[0],a[11])+' ('+fmt((a[11]-a[0])/a[0]*100)+'%)</div></div>'}).join('');
+  var sn=ASSETHIST[S.asset]?S.asset:names[0];
+  var chips=names.map(function(nm){return '<button class="pill" data-asset="'+esc(nm)+'" aria-pressed="'+(nm===sn)+'">'+ALBL[nm]+'</button>'}).join('');
+  var ownUp=o[11]-o[0],oweDn=OWEHIST[0]-OWEHIST[11];
+  return '<h1>What I own</h1><p class="sub">Past 12 months · sample figures</p>'+key()+'<div class="stack" style="margin-top:16px">'+viewSeg('own')+
+  '<div class="card"><p class="small muted">Net worth</p><p class="big">'+inr(n[11])+'</p><p class="small muted" style="margin-top:4px">'+inr(n[0])+' in Jan, so '+chg(n[0],n[11])+' over the year.</p><div style="margin-top:8px">'+lineChart(n,'var(--ink2)','Net worth',S.sel.own,'own')+'</div>'+ownDetail(h)+'<p class="note" style="margin-top:8px">'+(ownUp>=0?'Owning more':'Owning less')+' and '+(oweDn>=0?'owing less':'owing more')+' together explain the change.'+(extra.length?' Things you add appear from today.':'')+'</p></div>'+
+  invYear()+'<div class="card"><h2>One thing at a time</h2><p class="small muted" style="margin-top:4px">Pick what to follow, then tap a month.</p><div class="chips" style="margin-top:10px">'+chips+'</div><div style="margin-top:10px">'+lineChart(ASSETHIST[sn],sn==='Home (market value)'||sn==='Bank savings'?'var(--ink2)':'var(--inv)',aname(sn),S.sel.own,'own')+'</div>'+assetDetail(sn)+'</div>'+
+  '<div class="card"><div class="row"><h2 style="color:var(--invink)">Invested assets</h2><span class="tag inv">EPF, funds, deposits</span></div><p class="big" style="font-size:24px;margin-top:6px">'+inr(iv[11])+'</p><p class="small muted">'+inr(iv[0])+' in Jan, '+chg(iv[0],iv[11])+'. This includes what you put in each month as well as growth.</p><div style="margin-top:8px">'+lineChart(iv,'var(--inv)','Invested assets',S.sel.own,'own')+'</div></div>'+
+  '<div class="card"><h2 style="margin-bottom:10px">Each thing you own</h2>'+rows+'</div></div>';
+}
+function vOwe(){
+  if(S.view.owe==='year')return oweYear();
+  var tot=owed(),rep=LOANS.reduce(function(s,l){return s+l.emi},0)+0,repAll=39300,share=Math.round(repAll/INCOME*100);
+  var d=S.delta==null?0.25:S.delta,home=LOANS[0],extra=home.bal*d/100;
+  var loans=LOANS.map(function(l){return '<div class="row"><div><div style="font-weight:600">'+esc(l.name)+'</div><div class="small muted">EMI '+inr(l.emi)+' a month · '+esc(l.note)+'</div></div><div style="font-weight:700">'+inr(l.bal)+'</div></div>'}).join('');
+  return '<h1>What I owe</h1><p class="sub">Sample figures</p>'+key()+'<div class="stack" style="margin-top:16px">'+
+  viewSeg('owe')+'<div class="card"><p class="small muted">Total owed</p><p class="big">'+inr(tot)+'</p><p class="small muted" style="margin-top:8px">Loan and card payments each month: '+inr(repAll)+', about '+share+'% of what comes in. <span class="tag spd">Counted as spent</span></p></div>'+
+  payCard()+cardUse()+
+  '<div class="card"><h2 style="margin-bottom:10px">Loans</h2>'+loans+'</div>'+
+  '<div class="card"><h2>If your home loan rate moves</h2><p class="small muted" style="margin-top:4px">A rough guide for a floating-rate loan.</p><div style="margin-top:8px"><label for="rate">Rate change: '+(d>0?'up ':'down ')+Math.abs(d).toFixed(2)+' points</label><input id="rate" type="range" min="-1" max="1" step="0.25" value="'+d+'"></div>'+
+  '<p style="margin-top:6px"><b>'+(extra>=0?'About '+inr(extra)+' more':'About '+inr(-extra)+' less')+' interest a year</b>, roughly '+inr(Math.abs(extra)/12)+' a month, on '+inr(home.bal)+'.</p><p class="note" style="margin-top:6px">Rough estimate on today\u2019s balance. Your bank\u2019s statement is the real figure.</p></div>'+scoreCard()+'</div>';
+}
+function insCard(){
+  var list=S.policies.map(function(p,i){return {p:p,i:i,n:daysTo(p.renew)}}).sort(function(a,b){return a.n-b.n});
+  var cover=function(k){return S.policies.filter(function(p){return p.kind===k}).reduce(function(x,p){return x+p.cover},0)};
+  var prem=S.policies.reduce(function(x,p){return x+p.prem},0);
+  var rows=list.map(function(o){var p=o.p,soon=o.n>=0&&o.n<=60;
+    return '<div class="pol"><div class="row"><div style="min-width:0"><div style="font-weight:600">'+esc(p.name)+' <span class="tag spd">'+esc(p.kind)+'</span></div><div class="small muted">'+(p.kind==='Car'?'Insured value ':'Cover ')+inr(p.cover)+' · '+inr(p.prem)+' a year</div></div>'+(soon?'<span class="badge">Renews in '+o.n+' days</span>':'')+'</div>'+
+    '<div class="small muted" style="margin-top:4px">Renews '+dfmt(p.renew)+(soon?'':' · in '+o.n+' days')+' · '+esc(p.src)+'</div>'+
+    (soon&&p.kind==='Health'?'<a class="link" href="#news-health" style="display:inline-block;margin-top:6px">See how 2027 health plans are being compared →</a>':'')+
+    (p.added?'<div style="margin-top:6px"><button class="pill" data-delp="'+o.i+'" aria-label="Remove '+esc(p.name)+'">Remove</button></div>':'')+'</div>'}).join('');
+  return '<div class="card"><div class="row"><h2>Insurance</h2><span class="tag spd">Premiums count as spent</span></div><p class="small muted" style="margin-top:4px">'+S.policies.length+' policies · Premiums '+inr(prem)+' a year</p>'+
+  '<div style="margin-top:6px">'+rows+'</div>'+
+  '<p class="note" style="margin-top:10px">You get a reminder 60, 30 and 7 days before each renewal. At 60 days, health insurance also brings news on how plans are being compared. On Android the app can find policies from insurer messages on your phone. On iPhone, or if you prefer, add a policy from an emailed PDF or by hand. In this web version these are sample entries.</p>'+
+  '<form id="pf" class="form"><div class="full"><h2 style="font-size:15px">Add a policy</h2></div><div><label for="pk">Type</label><select id="pk"><option>Health</option><option>Term</option><option>Car</option><option>Home</option></select></div><div><label for="pn">Name</label><input id="pn" type="text" required maxlength="30" placeholder="Self"></div><div><label for="pc">Cover or insured value (\u20B9)</label><input id="pc" type="number" inputmode="numeric" min="1" required placeholder="500000"></div><div><label for="pp">Premium a year (\u20B9)</label><input id="pp" type="number" inputmode="numeric" min="1" required placeholder="12000"></div><div class="full"><label for="pw">Covers (health insurance)</label><select id="pw"><option value="self">You and family</option><option value="parents">Parents</option></select></div><div class="full"><label for="pd">Renewal date</label><input id="pd" type="date" required></div><button class="btn primary full" type="submit">Add policy</button></form></div>'}
+function vOwn(){
+  if(S.view.own==='year')return ownYear();
+  var o=owned(),w=owed(),net=o-w,invA=S.assets.filter(function(a){return a.kind==='inv'}).reduce(function(x,a){return x+a.amt},0);
+  var rows=S.assets.map(function(a,i){return '<div class="row"><span>'+esc(aname(a.name))+(a.kind==='inv'?' <span class="tag inv">Invested</span>':'')+'</span><span style="display:flex;gap:10px;align-items:baseline"><b>'+inr(a.amt)+'</b>'+(i>=ASSETS0.length?'<button class="pill" data-del="'+i+'" aria-label="Remove '+esc(a.name)+'">Remove</button>':'')+'</span></div>'}).join('');
+  return '<h1>What I own</h1><p class="sub">Sample figures · what you own minus what you owe</p>'+key()+'<div class="stack" style="margin-top:16px">'+
+  viewSeg('own')+'<div class="card"><p class="small muted">Net worth</p><p class="big">'+inr(net)+'</p><div class="row small muted" style="margin-top:8px"><span>Own '+inr(o)+'</span><span>Owe '+inr(w)+'</span></div><div class="row small" style="margin-top:8px"><span class="tag inv">Invested</span><b>'+inr(invA)+' of what you own</b></div></div>'+
+  invCard(false)+'<div class="card"><h2 style="margin-bottom:10px">Things you own</h2>'+rows+'</div>'+insCard()+
+  '<div class="card"><h2>Add something you own</h2><p class="small muted" style="margin-top:4px">For things the app cannot see, like gold or land.</p><form id="addf" class="form"><div class="full"><label for="an">What is it</label><input id="an" type="text" required maxlength="40" placeholder="Gold"></div><div class="full"><label for="aa">Value today (\u20B9)</label><input id="aa" type="number" inputmode="numeric" min="1" required placeholder="50000"></div><div class="full"><label for="ak">Kind</label><select id="ak"><option value="inv">Invested</option><option value="other">Other</option></select></div><button class="btn primary full" type="submit">Add</button></form></div></div>';
+}
+var EPF_EMP=86400,HL_INT=204000;
+var OLDSL=[[250000,0],[500000,.05],[1000000,.2],[Infinity,.3]];
+var SL2526=[[400000,0],[800000,.05],[1200000,.1],[1600000,.15],[2000000,.2],[2400000,.25],[Infinity,.3]];
+var YEARS={
+ '2026-27':{label:'2026-27',law:'Income-tax Act 2025, in force from 1 April 2026',slabs:SL2526,rebate:'\u20B960,000, so no tax up to \u20B912,00,000 of income',std:'\u20B975,000',
+  secs:[['80C','Section 123'],['80D','Section 126'],['NPS, 80CCD(1B) and (2)','Section 124'],['Home loan and others','Old regime only'],['New regime','Section 202']],
+  changed:'Slabs, the rebate and the standard deduction are the same as 2025-26. The new Income-tax Act 2025 starts, so section numbers change (80C becomes 123, 80D becomes 126), but the limits stay the same.',ok:true},
+ '2025-26':{label:'2025-26',law:'Income-tax Act 1961',slabs:SL2526,rebate:'\u20B960,000, so no tax up to \u20B912,00,000 of income',std:'\u20B975,000',
+  secs:[['80C','Section 80C'],['80D','Section 80D'],['NPS, 80CCD(1B) and (2)','Section 80CCD'],['New regime','Section 115BAC']],
+  changed:'Budget 2025 widened the new-regime slabs and raised the rebate from \u20B925,000 to \u20B960,000. A salaried person pays no tax up to about \u20B912.75 lakh of salary after the standard deduction.',ok:true},
+ '2024-25':{label:'2024-25',law:'Income-tax Act 1961',slabs:[[300000,0],[700000,.05],[1000000,.1],[1200000,.15],[1500000,.2],[Infinity,.3]],rebate:'\u20B925,000, so no tax up to \u20B97,00,000 of income',std:'\u20B975,000',
+  secs:[['80C','Section 80C'],['80D','Section 80D'],['NPS, 80CCD(1B) and (2)','Section 80CCD'],['New regime','Section 115BAC']],
+  changed:'The July 2024 Budget raised the new-regime standard deduction from \u20B950,000 to \u20B975,000 and changed the slabs.',ok:false}
+};
+function slabTax(T,sl){var t=0,prev=0;for(var i=0;i<sl.length;i++){var up=sl[i][0],r=sl[i][1];if(T>prev)t+=(Math.min(T,up)-prev)*r;prev=up;if(T<=up)break}return t}
+function newTax(T){var t=slabTax(T,SL2526);if(T<=1200000)t=Math.max(0,t-60000);else t=Math.min(t,T-1200000);return t*1.04}
+function oldTax(T){var t=slabTax(T,OLDSL);if(T<=500000)t=Math.max(0,t-12500);return t*1.04}
+function rngs(sl){var prev=0;return sl.map(function(x){var up=x[0],r=x[1],lab=up===Infinity?'Above '+inr(prev):(prev===0?'Up to '+inr(up):inr(prev)+' to '+inr(up));prev=up;return [lab,r?fmt(r*100)+'%':'Nil']})}
+function taxData(){
+  var G=INCOME*12,ppf=0,nps=0,term=0,selfH=0,parH=0;
+  INVEST.forEach(function(x){if(x.name==='PPF')ppf=x.amt*12;if(x.name==='NPS')nps=x.amt*12});
+  S.policies.forEach(function(p){if(p.kind==='Term')term+=p.prem;if(p.kind==='Health'){if(p.who==='parents')parH+=p.prem;else selfH+=p.prem}});
+  var c80=Math.min(150000,EPF_EMP+ppf+term),pl=S.senior?50000:25000;
+  var d80=Math.min(selfH,25000)+Math.min(parH,pl),n1b=Math.min(nps,50000),hli=Math.min(HL_INT,200000);
+  var X=c80+d80+n1b+hli,oldT=Math.max(0,G-50000-X),newT=Math.max(0,G-75000),oT=oldTax(oldT),nT=newTax(newT);
+  var lo=0,hi=G;for(var k=0;k<40;k++){var m=(lo+hi)/2;if(oldTax(Math.max(0,G-50000-m))<=nT)hi=m;else lo=m}
+  function sv(r){return oldTax(oldT)-oldTax(Math.max(0,oldT-r))}
+  var r80=150000-c80,r1b=50000-n1b,r80d=(25000-Math.min(selfH,25000))+(pl-Math.min(parH,pl));
+  return {G:G,ppf:ppf,nps:nps,term:term,selfH:selfH,parH:parH,pl:pl,epf:EPF_EMP,c80:c80,d80:d80,n1b:n1b,hli:hli,X:X,oldT:oldT,newT:newT,oT:oT,nT:nT,need:Math.round(hi/100)*100,
+    rooms:[['80C (EPF, PPF, life insurance)',r80,sv(r80)],['80D (health insurance)',r80d,sv(r80d)],['NPS extra, 80CCD(1B)',r1b,sv(r1b)]]}
+}
+function vTax(){
+  var d=taxData(),yr=YEARS[S.taxYear]||YEARS['2026-27'],lower=d.nT<=d.oT?'new':'old',diff=Math.abs(d.oT-d.nT),mx=Math.max(d.oT,d.nT);
+  var cmp='<div class="cmp"><span class="h">Deduction</span><span class="h r">Old regime</span><span class="h r">New regime</span>'+
+   '<span>Standard deduction</span><span class="r">'+inr(50000)+'</span><span class="r">'+inr(75000)+'</span>'+
+   '<span>80C: EPF '+inr(d.epf)+', PPF '+inr(d.ppf)+', term premium '+inr(d.term)+' (limit \u20B91,50,000)</span><span class="r">'+inr(d.c80)+'</span><span class="r no">Not allowed</span>'+
+   '<span>80D: health premiums</span><span class="r">'+inr(d.d80)+'</span><span class="r no">Not allowed</span>'+
+   '<span>NPS extra, 80CCD(1B) (limit \u20B950,000)</span><span class="r">'+inr(d.n1b)+'</span><span class="r no">Not allowed</span>'+
+   '<span>Home loan interest (limit \u20B92,00,000)</span><span class="r">'+inr(d.hli)+'</span><span class="r no">Not allowed</span>'+
+   '<span>Employer NPS, 80CCD(2)</span><span class="r no">None found</span><span class="r no">None found</span>'+
+   '<span class="t">Taxable income</span><span class="r t">'+inr(d.oldT)+'</span><span class="r t">'+inr(d.newT)+'</span>'+
+   '<span class="t">Tax with 4% cess</span><span class="r t">'+inr(d.oT)+'</span><span class="r t">'+inr(d.nT)+'</span></div>';
+  var rooms=d.rooms.map(function(r){return '<div class="row"><div><div style="font-weight:600">'+esc(r[0])+'</div><div class="small muted">'+(r[1]>0?inr(r[1])+' of room left':'Limit reached')+'</div></div><div class="small" style="text-align:right">'+(r[1]>0?'Old regime tax falls by about <b>'+inr(r[2])+'</b> if you use it':'')+'</div></div>'}).join('');
+  var slabs=rngs(yr.slabs).map(function(x){return '<div class="row small"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join('');
+  var secs=yr.secs.map(function(x){return '<div class="row small"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>'}).join('');
+  var yrs=Object.keys(YEARS).map(function(k){return '<button data-year="'+k+'" aria-pressed="'+(S.taxYear===k)+'">'+k+'</button>'}).join('');
+  return '<h1>Tax</h1><p class="sub">Tax year 2026-27 (April 2026 to March 2027) · sample figures</p>'+key()+'<div class="stack" style="margin-top:16px">'+
+  '<div class="card"><p class="small muted">Your yearly income</p><p class="big">'+inr(d.G)+'</p><p class="small muted" style="margin-top:4px">'+inr(INCOME)+' a month, 12 months. Sample: treated as taxable salary. The real app uses your salary slip.</p>'+
+  '<p class="small" style="margin-top:10px">Everyday spending such as food, travel and shopping cannot be claimed. These can, and the app picks them up for you:</p>'+
+  '<div class="chips"><a class="chip inv" href="#own" style="text-decoration:none">PPF and NPS, from Own</a><a class="chip spd" href="#own" style="text-decoration:none">Insurance premiums, from Own</a><a class="chip spd" href="#owe" style="text-decoration:none">Home loan interest, from Owe</a><span class="chip inc">EPF, from salary slip</span></div></div>'+
+  '<div class="card"><h2>Which regime costs less</h2><div class="row small" style="margin-top:10px"><span>New regime</span><b>'+inr(d.nT)+'</b></div><div class="bar neu"><i style="width:'+Math.round(d.nT/mx*100)+'%"></i></div>'+
+  '<div class="row small" style="margin-top:10px"><span>Old regime</span><b>'+inr(d.oT)+'</b></div><div class="bar neu"><i style="width:'+Math.round(d.oT/mx*100)+'%"></i></div>'+
+  '<p style="margin-top:10px"><b>The '+lower+' regime costs about '+inr(diff)+' less</b> with these sample figures.</p>'+
+  (lower==='new'?'<p class="small muted" style="margin-top:4px">The old regime would win with about '+inr(d.need)+' of deductions besides the standard deduction. You have '+inr(d.X)+'.</p>':'<p class="small muted" style="margin-top:4px">The new regime would need nothing more from you.</p>')+
+  '<p class="note" style="margin-top:8px">Salaried people can pick again each year when they file the return. Your employer may ask which regime you want when it deducts tax.</p></div>'+
+  '<div class="card"><h2>What you can claim in each regime</h2><div style="margin-top:10px">'+cmp+'</div>'+
+  '<label for="sen" style="display:flex;gap:10px;align-items:center;min-height:44px;margin:12px 0 0;font-weight:400"><input id="sen" type="checkbox" '+(S.senior?'checked':'')+' style="width:20px;height:20px;accent-color:var(--green)">My parents are 60 or older (health limit for parents is \u20B950,000, not \u20B925,000)</label>'+
+  '<p class="note" style="margin-top:6px">Home loan principal also counts under 80C, but the app needs your loan statement for the split, so it is not included. Home loan interest here is a sample estimate. HRA needs your rent details and is not shown.</p></div>'+
+  '<div class="card"><h2>Room left before 31 March 2027</h2><p class="small muted" style="margin-top:4px">'+daysTo('2027-03-31')+' days left in this tax year. Only the old regime gives these deductions.</p><div style="margin-top:8px">'+rooms+'</div>'+
+  '<p class="note" style="margin-top:8px">These are limits, not advice to invest. Insurance and savings should be bought for their own purpose.</p></div>'+
+  '<div class="card"><h2>Rules by year</h2><div class="seg three" role="group" aria-label="Tax year" style="margin-top:10px">'+yrs+'</div>'+
+  '<p style="font-weight:600;margin-top:12px">'+esc(yr.law)+'</p>'+
+  (yr.ok?'':'<p class="small" style="margin-top:6px"><span class="badge">To be checked</span> These figures are not yet checked against a published source.</p>')+
+  '<p class="small muted" style="margin-top:10px;font-weight:700">New regime slabs</p>'+slabs+
+  '<div class="row small" style="margin-top:8px"><span>Rebate</span><b style="text-align:right">'+yr.rebate+'</b></div><div class="row small"><span>Standard deduction</span><b>'+yr.std+'</b></div>'+
+  '<p class="small muted" style="margin-top:12px;font-weight:700">Section numbers</p>'+secs+
+  '<p class="small muted" style="margin-top:12px;font-weight:700">Old regime</p><p class="small">Unchanged: no tax up to \u20B92,50,000, then 5%, 20% and 30%. Standard deduction \u20B950,000. 80C limit \u20B91,50,000. 80D \u20B925,000 for you and family and \u20B925,000 for parents (\u20B950,000 if senior). NPS extra \u20B950,000.</p>'+
+  '<p class="small muted" style="margin-top:12px;font-weight:700">What changed</p><p class="small">'+esc(yr.changed)+'</p></div>'+
+  '<a class="card" href="#news-budget"><p class="eyebrow">Next Budget</p><p style="margin-top:2px">Rules can change at each Budget, expected in early February 2027. This page updates when they do.</p><p class="link" style="margin-top:6px">See the Budget note \u2192</p></a>'+
+  '<p class="note">General information, not tax advice. Rules checked against published guides on 21 Dec 2026; official links come with the real app. A chartered accountant can confirm what applies to you.</p></div>';
+}
+function vNews(){
+  var cards=Object.keys(NOTES).map(function(k){var n=NOTES[k];
+    return '<a class="card" href="#news-'+k+'"><p class="eyebrow">'+esc(n.tag)+'</p><h2 style="margin-top:2px">'+esc(n.title)+'</h2><div class="chips">'+n.mine.map(function(t){return '<span class="chip '+t[1]+'">'+esc(t[0])+'</span>'}).join('')+n.inds.map(function(t){return '<span class="chip">'+esc(t)+'</span>'}).join('')+'</div>'+(n.why?'<p class="small" style="margin-top:10px;color:var(--greenink)">'+esc(n.why)+'</p>':'')+'<p class="small muted" style="margin-top:10px">Reported by '+(n.outlets.length+n.intl.length)+' outlets, '+esc(n.outlets[0])+' and '+esc(n.outlets[1])+' among them</p><p class="link" style="margin-top:6px">See what it means \u2192</p></a>'}).join('');
+  return '<h1>What is happening</h1><p class="sub">Open a note to see what it touches in your money and what people commonly do.</p>'+key()+'<div class="stack" style="margin-top:16px"><span class="sample" style="align-self:flex-start;margin:0">Sample notes</span>'+cards+
+  '<p class="note">Coloured tags are the parts of your own money a note touches: green for income, orange for spending, blue for investments. A note appears only when at least 5 top Indian outlets have reported it. World events also need 3 international agencies. Notes never tell you what to buy or sell.</p></div>';
+}
+function vNote(k){
+  var n=NOTES[k];if(!n)return vNews();
+  var reported='Reported by '+n.outlets.map(esc).join(', ')+(n.intl.length?'. International: '+n.intl.map(esc).join(', '):'')+'.';
+  var mid=n.sector?'<div class="card"><h2 style="margin-bottom:8px">Industries and listed companies</h2>'+n.sector.map(function(s,i){return '<p style="font-size:13px;margin-top:'+(i?8:0)+'px">'+s+'</p>'}).join('')+'<p class="note" style="margin-top:8px">Industries and companies come from those reports. Examples, not recommendations.</p></div>':
+   '<div class="card"><h2 style="margin-bottom:8px">'+(n.optTitle||'Tax-saving options people look at')+'</h2><p style="font-size:13px">'+n.options[0]+'</p><p class="note" style="margin-top:8px">'+n.options[1]+'</p></div>';
+  return '<a class="back" href="#news">\u2039 What is happening</a><div class="stack"><div><p class="eyebrow">'+esc(n.tag)+'</p><h1 style="font-size:20px;margin-top:2px">'+esc(n.title)+'</h1><div class="chips">'+n.mine.map(function(t){return '<span class="chip '+t[1]+'">'+esc(t[0])+'</span>'}).join('')+'</div><p class="note" style="margin-top:4px">'+reported+' Sample note.</p></div>'+
+  '<div class="card"><h2 style="margin-bottom:8px">What it touches in your money</h2>'+n.touch.map(function(t,i){return '<p style="font-size:13px;margin-top:'+(i?8:0)+'px">'+t+'</p>'}).join('')+'</div>'+mid+
+  '<div class="card"><h2>General steps people consider</h2>'+n.steps.map(function(s,i){return '<div class="step"><b>'+(i+1)+'</b><p style="font-size:13px">'+esc(s)+'</p></div>'}).join('')+'</div>'+
+  '<p class="note">'+(k==='budget'?'General information, not tax or investment advice.':k==='health'?'General information, not insurance advice. Nothing here says which policy to buy.':'General information, not advice. Nothing here says to buy, sell or hold anything.')+'</p></div>';
+}
+/* ---------- router ---------- */
+var app=document.getElementById('app'),nav=document.getElementById('nav');
+function route(){
+  var h=(location.hash||'#home').slice(1),tab=h.split('-')[0];
+  if(!ICON[tab]){tab='home';h='home'}
+  var html;
+  if(h==='home')html=vHome();else if(h==='spent')html=vSpent();else if(h==='owe')html=vOwe();else if(h==='own')html=vOwn();else if(h==='tax')html=vTax();else if(h==='news')html=vNews();else html=vNote(h.slice(5));
+  app.innerHTML=html;
+  nav.innerHTML=TABS.map(function(t){return '<a class="tab" href="#'+t[0]+'"'+(t[0]===tab?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[t[0]]+'</svg>'+t[1]+'</a>'}).join('');
+  bind();
+}
+function bind(){
+  app.querySelectorAll('[data-pay]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-pay');S.paid[id]=!S.paid[id];save();route()}});
+  app.querySelectorAll('[data-cat]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-cat');S.open=S.open===id?null:id;route();var el=app.querySelector('[data-cat="'+id+'"]');if(el)el.focus()}});
+  app.querySelectorAll('[data-sel]').forEach(function(el){var go=function(){var a=el.getAttribute('data-sel'),q=a.split(':');S.sel[q[0]]=parseInt(q[1],10);route();var f=app.querySelector('[data-sel="'+a+'"]');if(f)f.focus({preventScroll:true})};el.onclick=go;el.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+  app.querySelectorAll('[data-inv]').forEach(function(b){b.onclick=function(){S.invSel=b.getAttribute('data-inv');route()}});
+  app.querySelectorAll('[data-asset]').forEach(function(b){b.onclick=function(){S.asset=b.getAttribute('data-asset');route()}});
+  app.querySelectorAll('[data-view]').forEach(function(b){b.onclick=function(){var q=b.getAttribute('data-view').split(':');S.view[q[0]]=q[1];route()}});
+  app.querySelectorAll('[data-year]').forEach(function(b){b.onclick=function(){S.taxYear=b.getAttribute('data-year');route()}});
+  var sen=document.getElementById('sen');if(sen)sen.onchange=function(){S.senior=sen.checked;route()};
+  app.querySelectorAll('[data-mode]').forEach(function(b){b.onclick=function(){S.mode=b.getAttribute('data-mode');route()}});
+  app.querySelectorAll('[data-goto]').forEach(function(b){b.onclick=function(){goCat(b.getAttribute('data-goto'))}});
+  app.querySelectorAll('.capf').forEach(function(f){f.onsubmit=function(e){e.preventDefault();var id=f.getAttribute('data-cap'),v=parseInt(document.getElementById('cap-'+id).value,10);if(v>0){S.caps[id]=v;save();route()}}});
+  app.querySelectorAll('[data-sug]').forEach(function(b){b.onclick=function(){var q=b.getAttribute('data-sug').split(':');S.caps[q[0]]=parseInt(q[1],10);save();route()}});
+  app.querySelectorAll('[data-nocap]').forEach(function(b){b.onclick=function(){delete S.caps[b.getAttribute('data-nocap')];save();route()}});
+  var lim=document.getElementById('lim');if(lim)lim.onchange=function(){var v=parseInt(lim.value,10);if(v>0){S.limit=v;save()}route()};
+  var rate=document.getElementById('rate');if(rate)rate.oninput=function(){S.delta=parseFloat(rate.value);route();var r=document.getElementById('rate');if(r)r.focus()};
+  var f=document.getElementById('addf');if(f)f.onsubmit=function(e){e.preventDefault();var n=document.getElementById('an').value.trim(),a=parseInt(document.getElementById('aa').value,10);if(n&&a>0){S.assets.push({name:n,amt:a,kind:document.getElementById('ak').value});save();route()}};
+  var pf=document.getElementById('pf');if(pf)pf.onsubmit=function(e){e.preventDefault();var c=parseInt(document.getElementById('pc').value,10),pr=parseInt(document.getElementById('pp').value,10),d=document.getElementById('pd').value,n=document.getElementById('pn').value.trim();if(n&&c>0&&pr>0&&d){S.policies.push({kind:document.getElementById('pk').value,name:n,cover:c,prem:pr,renew:d,src:'Added by you',added:true,who:document.getElementById('pw').value});save();route()}};
+  app.querySelectorAll('[data-delp]').forEach(function(b){b.onclick=function(){S.policies.splice(parseInt(b.getAttribute('data-delp'),10),1);save();route()}});
+  app.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){S.assets.splice(parseInt(b.getAttribute('data-del'),10),1);save();route()}});
+}
+window.addEventListener('hashchange',function(){route();window.scrollTo(0,0)});
+route();
+</script>
