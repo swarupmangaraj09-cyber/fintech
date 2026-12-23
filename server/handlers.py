@@ -1,9 +1,8 @@
 """What the server can do, as plain functions.
 
 Each function takes simple values and returns simple values (numbers, text,
-lists). It knows nothing about web addresses or Telegram. A web adapter
-(app_fastapi.py) and a Telegram adapter (telegram_bot.py) both call these same
-functions, so the rules exist once.
+lists). It knows nothing about web addresses. The web layer (app_fastapi.py)
+calls these functions, so the rules exist once and can be tested without a web server.
 """
 from __future__ import annotations
 from datetime import date
