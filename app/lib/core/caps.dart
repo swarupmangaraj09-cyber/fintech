@@ -1,4 +1,5 @@
 /// Category caps: warn at 80%, again when over, and when news may push a category up.
+library;
 
 class CapAlert {
   final String category;

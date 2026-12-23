@@ -26,10 +26,11 @@ class Ymd implements Comparable<Ymd> {
       '${y.toString().padLeft(4, '0')}-${m.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}';
 
   @override
-  int compareTo(Ymd o) => y != o.y ? y.compareTo(o.y) : (m != o.m ? m.compareTo(o.m) : d.compareTo(o.d));
+  int compareTo(Ymd other) =>
+      y != other.y ? y.compareTo(other.y) : (m != other.m ? m.compareTo(other.m) : d.compareTo(other.d));
 
   @override
-  bool operator ==(Object o) => o is Ymd && o.y == y && o.m == m && o.d == d;
+  bool operator ==(Object other) => other is Ymd && other.y == y && other.m == m && other.d == d;
 
   @override
   int get hashCode => Object.hash(y, m, d);

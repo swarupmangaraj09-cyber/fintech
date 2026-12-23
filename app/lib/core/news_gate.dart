@@ -1,6 +1,7 @@
 /// The rule that decides whether a news note may appear: at least 5 listed Indian outlets
 /// reported the event, plus at least 3 listed international outlets for an international event.
 /// Each outlet counts once. Outlets not on the lists do not count.
+library;
 
 const indianOutlets = {
   'the hindu', 'the hindu businessline', 'business standard', 'mint',

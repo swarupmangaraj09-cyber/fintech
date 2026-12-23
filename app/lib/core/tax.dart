@@ -4,6 +4,7 @@
 ///
 /// Not covered yet (the app must say so): HRA, LTA, employer NPS under 80CCD(2),
 /// capital gains, surcharge above Rs 50 lakh, senior-citizen slabs.
+library;
 
 class Slab {
   final int? upper; // null = no upper limit
