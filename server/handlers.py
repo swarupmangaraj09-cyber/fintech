@@ -30,7 +30,12 @@ def num(x):
     return x
 
 
+MAX_SMS_CHARS = 1000
+
+
 def ingest_sms(store: Store, user: str, text: str, received: date | None = None) -> dict:
+    if len(text) > MAX_SMS_CHARS:
+        return {"status": "ignored", "reason": "message too long to be a bank alert"}
     t = parse_sms(text, received or date.today())
     if t is None:
         return {"status": "ignored", "reason": "not a completed money message"}
@@ -49,23 +54,19 @@ def resolve(store: Store, user: str, txn: str, kind: str, category: str | None =
 
 
 def month_view(store: Store, user: str, year: int, month: int) -> dict:
-    items = store.month(user, year, month)
-    s = month_summary(items, year, month)
+    rows = store.month_rows(user, year, month)
+    id_by = {id(c): i for i, c in rows}
+    s = month_summary([c for _, c in rows], year, month)
     caps = store.caps(user)
     alerts = cap_alerts(s["spent_by_category"], caps, NEWS_REASONS)
     out = num({k: s[k] for k in ("income", "spent", "invested", "left", "overspent",
                                  "spent_by_category", "invested_by_kind")})
     out.update(pct_spent=float(s["pct_spent"]), pct_invested=float(s["pct_invested"]), pct_left=float(s["pct_left"]),
-               needs_a_tap=[{"id": _id(store, user, c), "amount": num(c.txn.amount), "party": c.txn.party,
+               needs_a_tap=[{"id": id_by[id(c)], "amount": num(c.txn.amount), "party": c.txn.party,
                              "day": c.txn.day.isoformat()} for c in s["needs_a_tap"]],
                alerts=[{"category": a.category, "level": a.level, "text": a.text} for a in alerts],
                caps=num(caps))
     return out
-
-
-def _id(store: Store, user: str, c) -> str:
-    from store import txn_id
-    return txn_id(user, c.txn)
 
 
 def set_cap(store: Store, user: str, category: str, amount) -> dict:
@@ -98,3 +99,8 @@ def tax_view(inputs: dict, year: str = "2026-27") -> dict:
 def news_check(outlets: list[str], international: bool = False) -> dict:
     g = news_gate.evaluate(outlets, international)
     return {"ok": g.ok, "indian": g.indian, "international": g.international, "reason": g.reason}
+
+
+def delete_account(store: Store, user: str) -> dict:
+    store.delete_user(user)
+    return {"status": "deleted"}
