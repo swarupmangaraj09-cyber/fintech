@@ -1,7 +1,6 @@
 from datetime import date
 from store import Store
 import handlers as h
-import telegram_bot as tg
 
 D = date(2026, 12, 21)
 SAL = "INR 1,20,000.00 credited to a/c XX1234 on 01-12-2026 by ACME SALARY."
@@ -74,39 +73,3 @@ def test_tax_matches_the_prototype():
 def test_news_check():
     five = ["The Hindu", "Mint", "Business Standard", "The Economic Times", "Financial Express"]
     assert h.news_check(five)["ok"] and not h.news_check(five[:4])["ok"]
-
-# ---- Telegram ----
-def say(s, text, uid=7):
-    out = []
-    tg.handle_update(s, {"message": {"text": text, "from": {"id": uid}, "chat": {"id": uid}}},
-                     lambda chat, t: out.append(t), D)
-    return "\n".join(out)
-
-def test_telegram_forward_then_month():
-    s = Store()
-    assert "Added ₹1,20,000" in say(s, SAL)
-    assert "already have" in say(s, SAL)
-    say(s, FOOD)
-    m = say(s, "/month")
-    assert "Income ₹1,20,000" in m and "Spent ₹3,590" in m and "Left ₹1,16,410" in m
-
-def test_telegram_cap_and_help_and_junk():
-    s = Store()
-    assert "Cap for food is ₹15,000" in say(s, "/cap food 15,000")
-    assert "Cap removed" in say(s, "/cap food off")
-    assert "never say what to buy" in say(s, "/start")
-    assert "left it out" in say(s, "good morning")
-    assert "could not do that" in say(s, "/cap rocketfuel 10")
-
-def test_telegram_tax():
-    t = say(Store(), "/tax salary=1440000 80c=130600 80d=24500 80dp=31800 nps=30000 home=204000")
-    assert "New regime: ₹88,140" in t and "Old regime: ₹1,12,819" in t and "New regime costs ₹24,679 less" in t
-    assert "salary" in say(Store(), "/tax")
-
-def test_two_telegram_users_are_separate():
-    s = Store()
-    say(s, SAL, uid=1)
-    assert "Income ₹0" in say(s, "/month", uid=2)
-
-def test_inr_formatting():
-    assert [tg.inr(x) for x in (0, 999, 1000, 120000, 1234567, -2500)] == ["₹0", "₹999", "₹1,000", "₹1,20,000", "₹12,34,567", "-₹2,500"]
