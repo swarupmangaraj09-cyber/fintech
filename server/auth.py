@@ -1,9 +1,11 @@
 """Who is asking? Sign-in checks for the server.
 
-Plan: the phone proves the person's number to a managed phone sign-in service
-(codes, expiry, guess limits and SMS delivery are theirs, not ours). The app sends
+Plan: the person signs in with their Google account through a managed sign-in service
+(passwords, 2-step checks and account recovery are Google's, not ours). The app sends
 us the signed token that service returns. We check its signature and who it is for,
-then give back our own short session token. We never see or store the phone number.
+then give back our own short session token. We do not store the email address: our
+user id comes from the token's stable subject id. Signing in is only identity; reading
+mail or SMS are separate permissions the person grants later, each on its own.
 
 Everything here is checked in the tests with generated keys; nothing is trusted from
 a header, a body field or a URL.
@@ -47,12 +49,17 @@ def read_session(token: str, secret) -> str:
     return sub
 
 
-def verify_provider_token(token: str, project_id: str, public_keys: dict[str, str]) -> str:
-    """Check a phone-sign-in token (Firebase Phone Auth format, RS256) and return our user id.
+ALLOWED_PROVIDERS = ("google.com",)
+
+
+def verify_provider_token(token: str, project_id: str, public_keys: dict[str, str],
+                          providers: tuple[str, ...] = ALLOWED_PROVIDERS) -> str:
+    """Check a sign-in token (Firebase Auth format, RS256) and return our user id.
 
     `public_keys` maps key id (the token's `kid`) to a PEM public key or certificate, taken from
     the provider's published list and refreshed regularly. Checks: signature, expiry, issued-for
-    this project, issuer, and that the person signed in with a phone number.
+    this project, issuer, that the sign-in method is an allowed one (Google by default),
+    and that Google has verified the email address.
     """
     try:
         kid = jwt.get_unverified_header(token).get("kid")
@@ -65,8 +72,11 @@ def verify_provider_token(token: str, project_id: str, public_keys: dict[str, st
                        options={"require": ["exp", "iat", "sub", "aud", "iss"]}, leeway=10)
     except jwt.PyJWTError as e:
         raise AuthError("invalid or expired sign-in") from e
-    if (c.get("firebase") or {}).get("sign_in_provider") != "phone":
-        raise AuthError("not a phone sign-in")
+    if (c.get("firebase") or {}).get("sign_in_provider") not in providers:
+        raise AuthError("sign-in method not allowed")
+    if "google.com" in providers and c["firebase"]["sign_in_provider"] == "google.com" \
+            and c.get("email_verified") is not True:
+        raise AuthError("email not verified")
     sub = c.get("sub")
     if not isinstance(sub, str) or not sub or len(sub) > 128:
         raise AuthError("invalid sign-in")
