@@ -3,9 +3,9 @@
 Status as of step 3. The app holds people's money data, so this file is kept honest: what is protected, what is not yet, and what must happen before launch.
 
 ## Protected now (and tested)
-- **Sign-in:** a Google sign-in token is accepted only if it is signed by the provider's key, not expired, issued for this project, from the right issuer, from an allowed method (Google only) and with an email Google has verified. Forged, expired, tampered, `alg: none` and key-confusion tokens are refused (`server/tests/test_security.py`).
+- **Sign-in:** a phone sign-in token is accepted only if it is signed by the provider's key, not expired, issued for this project, from the right issuer and from an allowed method (phone only). Forged, expired, tampered, `alg: none` and key-confusion tokens are refused (`server/tests/test_security.py`).
 - **Sessions:** short-lived (1 hour) signed tokens; the server refuses to start without a signing secret of 32+ characters.
-- **Email addresses:** not stored by our server; the user id comes from the token's stable subject id.
+- **Phone numbers:** never seen or stored by our server; the user id comes from the token's stable subject id.
 - **Separation:** every query is filtered by user; one person cannot read, change or resolve another's items.
 - **Injection:** all database queries are parameterised.
 - **Less data kept:** the SMS text (balances, account digits) is read once and never stored. Only amount, date, who, last digits and category are kept.

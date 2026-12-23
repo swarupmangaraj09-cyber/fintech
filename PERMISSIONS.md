@@ -3,9 +3,9 @@
 Checked against Google's published rules on 23 Dec 2026. Google changes these; re-read before submitting.
 
 ## The flow
-1. **Sign in with Google.** Identity only. Nothing about mail or SMS is requested here.
+1. **Sign in with phone number and a one-time code.** Identity only. Nothing about mail or SMS is requested here.
 2. **A plain "what we read and why" screen**, straight after sign-in, with two separate switches, both optional:
-   - *Bank and card emails* (Gmail)
+   - *Bank and card emails* (Gmail). The person picks which Google account to connect. It is separate from how they signed in.
    - *Bank and card text messages* (Android only)
 3. If someone says no to either, the app still works (other source, or a statement upload). Google Play requires this.
 

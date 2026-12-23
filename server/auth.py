@@ -1,11 +1,11 @@
 """Who is asking? Sign-in checks for the server.
 
-Plan: the person signs in with their Google account through a managed sign-in service
-(passwords, 2-step checks and account recovery are Google's, not ours). The app sends
+Plan: the phone proves the person's number to a managed phone sign-in service
+(codes, expiry, guess limits and SMS delivery are theirs, not ours). The app sends
 us the signed token that service returns. We check its signature and who it is for,
-then give back our own short session token. We do not store the email address: our
-user id comes from the token's stable subject id. Signing in is only identity; reading
-mail or SMS are separate permissions the person grants later, each on its own.
+then give back our own short session token. We never see or store the phone number:
+our user id comes from the token's stable subject id. Signing in is only identity;
+reading mail or SMS are separate permissions the person grants afterwards, each on its own.
 
 Everything here is checked in the tests with generated keys; nothing is trusted from
 a header, a body field or a URL.
@@ -49,7 +49,7 @@ def read_session(token: str, secret) -> str:
     return sub
 
 
-ALLOWED_PROVIDERS = ("google.com",)
+ALLOWED_PROVIDERS = ("phone",)
 
 
 def verify_provider_token(token: str, project_id: str, public_keys: dict[str, str],
@@ -58,7 +58,7 @@ def verify_provider_token(token: str, project_id: str, public_keys: dict[str, st
 
     `public_keys` maps key id (the token's `kid`) to a PEM public key or certificate, taken from
     the provider's published list and refreshed regularly. Checks: signature, expiry, issued-for
-    this project, issuer, that the sign-in method is an allowed one (Google by default),
+    this project, issuer,
     and that Google has verified the email address.
     """
     try:

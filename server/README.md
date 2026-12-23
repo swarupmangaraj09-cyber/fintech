@@ -6,7 +6,7 @@ The back office behind the app. `handlers.py` holds what it can do as plain func
 |---|---|---|
 | `handlers.py` | What the server can do: add an SMS, month view, caps and alerts, tax, news rule | Tested |
 | `store.py` | Each person's data (SQLite now, PostgreSQL later), filtered by user on every query | Tested |
-| `auth.py` | Checks Google sign-in tokens and issues short session tokens | Tested (forgery cases included) |
+| `auth.py` | Checks phone sign-in tokens and issues short session tokens | Tested (forgery cases included) |
 | `ratelimit.py` | Limits for sign-in attempts and requests | Tested |
 | `app_fastapi.py` | Web addresses for the Flutter app, a thin wrapper over `handlers.py` | Written, **not run** (FastAPI cannot be installed in the build workspace). Uses `auth.py` and `ratelimit.py`. |
 
