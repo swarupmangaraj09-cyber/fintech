@@ -42,7 +42,7 @@ const newsNotes = <NewsNote>[
     optionsTitle: 'What reports compare for 2027',
     options: [
       'Premium changes at renewal, waiting periods for existing conditions, room rent limits, co-payment, and the hospital network.',
-      'The app shows what those outlets compare. It does not rank insurers or sell a policy.',
+      'The app shows what those outlets compare. It does not rank insurers.',
     ],
     steps: [
       'Read your renewal notice for the new premium and any change in cover, before the due date.',
