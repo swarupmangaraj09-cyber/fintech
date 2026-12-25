@@ -1,0 +1,6 @@
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # The reading rules copy Python's regular expressions character for character.
+    unnecessary_string_escapes: false

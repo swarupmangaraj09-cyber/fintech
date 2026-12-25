@@ -19,7 +19,8 @@ _SKIP = re.compile(
     r"\botp\b|one.time password|will be debited|will be credited|is due|due on|due date|"
     r"minimum amount due|total amount due|pre-?approved|congratulations|offer|"
     r"request (?:received|for)|mandate|failed|declined|unsuccessful|not successful", re.I)
-_AMOUNT = re.compile(r"(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)", re.I)
+_AMOUNT = re.compile(r"(?:rs\.?|inr|₹)\s*(\d[\d,]*(?:\.\d{1,2})?)", re.I)
+_MAX_RUPEE_DIGITS = 12   # a bank alert is never for a trillion rupees; also keeps the phone version in safe integer range
 _OUT = re.compile(r"\b(debited|spent|withdrawn|paid|purchase of|sent)\b", re.I)
 _IN = re.compile(r"\b(credited|received|deposited)\b", re.I)
 _ACCT = re.compile(r"(?:a/c|acct|account|card)\s*(?:no\.?)?\s*[x\*]*\s*([x\*]*\d{3,4})", re.I)
@@ -58,6 +59,8 @@ def parse_sms(text: str, received: date | None = None) -> Txn | None:
         return None
     amt = _AMOUNT.search(t)
     if not amt:
+        return None
+    if len(amt[1].replace(",", "").split(".")[0]) > _MAX_RUPEE_DIGITS:
         return None
     out, inn = _OUT.search(t), _IN.search(t)
     if bool(out) == bool(inn):
