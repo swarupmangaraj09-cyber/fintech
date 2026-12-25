@@ -14,7 +14,7 @@ void main() {
     await tester.pumpWidget(const FmApp());
     expect(find.text('Left after spending and investing'), findsOneWidget);
     expect(find.text('Income'), findsOneWidget);
-    expect(find.text('Spent'), findsOneWidget);
+    expect(find.text('Spent'), findsNWidgets(2)); // the row and the tab label
     expect(find.text('Invested'), findsOneWidget);
   });
 }
