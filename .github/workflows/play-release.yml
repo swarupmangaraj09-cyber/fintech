@@ -1,0 +1,44 @@
+name: play-release
+# Builds the signed app bundle (.aab) for Google Play internal testing.
+# Needs four repository secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Run by hand: Actions > play-release > Run workflow.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Add the Android project files
+        working-directory: app
+        run: |
+          flutter create . --platforms=android --project-name fm_app --org app.financemanager
+          ./android_overlay/apply.sh
+      - name: Add release signing
+        working-directory: app
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: python3 android_overlay/signing.py
+      - run: flutter pub get
+        working-directory: app
+      - name: Build the bundle
+        working-directory: app
+        # Each build gets a higher version number, which Play requires.
+        run: flutter build appbundle --release --build-number=${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finance-manager-aab
+          path: app/build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
