@@ -3,7 +3,8 @@
 SQLite for now (one file, no setup, fully testable). The same methods will sit
 on PostgreSQL when the app goes live; nothing outside this file knows which.
 Every row carries the user id, and every query filters by it, so one person can
-never see another's money.
+never see another's money. The original SMS text is read once and never kept:
+only amount, date, who, the last digits and the category are stored.
 """
 from __future__ import annotations
 import hashlib
@@ -14,7 +15,9 @@ from fm_core.types import Txn, Classified
 
 
 def txn_id(user: str, t: Txn) -> str:
-    return hashlib.sha1(f"{user}|{t.day}|{t.amount}|{t.direction}|{t.party}|{t.raw}".encode()).hexdigest()[:10]
+    """A fingerprint of the message, so adding it twice does nothing. The full hash is used:
+    a shortened one could collide and silently drop a real transaction."""
+    return hashlib.sha256(f"{user}|{t.day}|{t.amount}|{t.direction}|{t.party}|{t.raw}".encode()).hexdigest()
 
 
 class Store:
@@ -35,14 +38,17 @@ class Store:
         cur = self.db.execute(
             "INSERT OR IGNORE INTO txn VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
             (i, user, t.day.isoformat(), str(t.amount), t.direction, t.source, t.party,
-             t.account, t.raw, c.kind, c.category, c.why))
+             t.account, "", c.kind, c.category, c.why))   # the message text itself is never stored
         self.db.commit()
         return i, cur.rowcount == 1
 
-    def month(self, user: str, year: int, month: int) -> list[Classified]:
-        rows = self.db.execute("SELECT * FROM txn WHERE user=? AND day LIKE ? ORDER BY day",
+    def month_rows(self, user: str, year: int, month: int) -> list[tuple[str, Classified]]:
+        rows = self.db.execute("SELECT * FROM txn WHERE user=? AND day LIKE ? ORDER BY day, rowid",
                                (user, f"{year:04d}-{month:02d}-%")).fetchall()
-        return [self._row(r) for r in rows]
+        return [(r["id"], self._row(r)) for r in rows]
+
+    def month(self, user: str, year: int, month: int) -> list[Classified]:
+        return [c for _, c in self.month_rows(user, year, month)]
 
     def get(self, user: str, i: str) -> Classified | None:
         r = self.db.execute("SELECT * FROM txn WHERE user=? AND id=?", (user, i)).fetchone()
@@ -53,6 +59,12 @@ class Store:
                               (kind, category, why, user, i))
         self.db.commit()
         return cur.rowcount == 1
+
+    def delete_user(self, user: str) -> None:
+        """Erase everything held about one person."""
+        self.db.execute("DELETE FROM txn WHERE user=?", (user,))
+        self.db.execute("DELETE FROM cap WHERE user=?", (user,))
+        self.db.commit()
 
     def caps(self, user: str) -> dict[str, Decimal]:
         return {r["category"]: Decimal(r["amount"]) for r in

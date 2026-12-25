@@ -1,0 +1,5 @@
+# Lower bounds only. At first install, pin exact versions in a lock file and keep it in the repository.
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.6
+pyjwt[crypto]>=2.8
