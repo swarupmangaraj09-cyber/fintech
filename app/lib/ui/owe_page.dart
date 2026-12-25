@@ -27,6 +27,7 @@ class _OwePageState extends State<OwePage> {
       body: ListenableBuilder(
         listenable: model,
         builder: (context, _) => ListView(padding: const EdgeInsets.all(16), children: [
+          const SampleBanner(),
           SegmentedButton<bool>(
             segments: const [
               ButtonSegment(value: false, label: Text('Now')),

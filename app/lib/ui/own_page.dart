@@ -45,21 +45,24 @@ class _OwnPageState extends State<OwnPage> {
   }
 
   List<Widget> _now(TextTheme t, List<int> worth) => [
-        Section(child: BigNumber('What you own minus what you owe', rs(worth.last))),
+        Section(sample: true, child: BigNumber('What you own minus what you owe', rs(worth.last))),
         Section(
           title: 'Invested this month',
           subtitle: 'Putting money into investments is not spending.',
           child: Column(children: [
-            for (final i in investments) MoneyLine(i.name, rs(i.amount), dot: investedColor),
+            if (model.ledger.investments.isEmpty) const Text('No investing found this month.'),
+            for (final i in model.ledger.investments) MoneyLine(i.name, rs(i.amount), dot: investedColor),
             const Divider(),
-            MoneyLine('Total', rs(investments.fold<int>(0, (a, i) => a + i.amount)), bold: true),
+            MoneyLine('Total', rs(model.ledger.investments.fold<int>(0, (a, i) => a + i.amount)), bold: true),
           ]),
         ),
         Section(
+          sample: true,
           title: 'Things you own',
           child: Column(children: [for (final a in assets) MoneyLine(a.name, rs(a.amount))]),
         ),
         Section(
+          sample: true,
           title: 'Insurance',
           subtitle: 'Term, health, car and home, with a reminder before each renewal.',
           child: Column(children: [for (final p in policies) _policy(p, t)]),
@@ -93,11 +96,14 @@ class _OwnPageState extends State<OwnPage> {
   }
 
   List<Widget> _year(TextTheme t, List<int> worth) {
-    final inv = investedAll();
-    final invSeries = invSel == 'all' ? inv : investments.firstWhere((i) => i.id == invSel).year;
+    final l = model.ledger;
+    final inv = l.investedAll;
+    if (invSel != 'all' && !l.investments.any((i) => i.id == invSel)) invSel = 'all';
+    final invSeries = invSel == 'all' ? inv : l.investments.firstWhere((i) => i.id == invSel).year;
     final asset = assets.firstWhere((a) => a.id == assetSel);
     return [
       Section(
+        sample: true,
         title: 'What you own minus what you owe',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           MonthLine(
@@ -113,7 +119,7 @@ class _OwnPageState extends State<OwnPage> {
         title: 'Invested, past 12 months',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Wrap(spacing: 8, children: [
-            for (final (id, name) in [('all', 'All'), for (final i in investments) (i.id, i.name)])
+            for (final (id, name) in [('all', 'All'), for (final i in l.investments) (i.id, i.name)])
               ChoiceChip(label: Text(name), selected: invSel == id, onSelected: (_) => setState(() => invSel = id)),
           ]),
           const SizedBox(height: 8),
@@ -122,11 +128,13 @@ class _OwnPageState extends State<OwnPage> {
               selected: sel,
               onSelect: (i) => setState(() => sel = i),
               color: investedColor,
-              label: 'Invested'),
-          MonthDetail(values: invSeries, selected: sel, what: 'invested'),
+              label: 'Invested',
+              months: l.months),
+          MonthDetail(values: invSeries, selected: sel, what: 'invested', months: l.months, note: l.real ? '' : 'Sample figures.'),
         ]),
       ),
       Section(
+        sample: true,
         title: 'One thing at a time',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Wrap(spacing: 8, children: [

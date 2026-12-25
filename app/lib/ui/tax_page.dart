@@ -45,6 +45,7 @@ class TaxPage extends StatelessWidget {
           final days = daysBetween(today, const Ymd(2027, 3, 31));
           final d = c.deductions;
           return ListView(padding: const EdgeInsets.all(16), children: [
+            const SampleBanner(),
             Text('Tax year ${c.year} · sample figures', style: t.bodySmall),
             const SizedBox(height: 8),
             Section(

@@ -31,3 +31,14 @@ Checked against Google's published rules on 23 Dec 2026. Google changes these; r
 - Google Cloud project for sign-in and the Gmail consent screen (owned by a company or by you; app name, privacy policy page, support email, authorised domain).
 - A public privacy policy page that says exactly what is read, kept and never kept.
 - Play Console account for the SMS declaration.
+
+## What step 5 does (Android, built)
+
+- The app asks for the SMS permission only after the person taps "Allow" on Home, with the reason shown first. Declining keeps the app on sample figures.
+- Only senders on a short list are read (`app/lib/core/senders.dart`): KOTAKB, CBSBI, SBIPSG, HDFCBK, with or without the two-letter prefix and an `-S` or `-T` ending. Promotional (`-P`) and government (`-G`) senders are not read. The native reader (`app/android_overlay/MainActivity.kt`) checks the sender before it looks at a message body, so other messages are never read.
+- Each bank message is turned into a payment on the phone. The saved record is date, amount, payee, category and which bank. The message text is not saved.
+- Saved in the app's private folder (`ledger.json`). Android cloud backup of app data is switched off. The file is not encrypted yet (the phone's own storage protection applies); encrypted storage is on the launch list in SECURITY.md.
+- Messages with an amount that were not counted are listed on the "Your data" page, in memory only, with long numbers and UPI ids hidden.
+- "Delete my data from this phone" removes the saved file.
+- Nothing is sent to any server in this step.
+- Before a Play Store release the SMS permission needs Google's declaration and review (see the SMS policy notes above). Installing the file directly does not.

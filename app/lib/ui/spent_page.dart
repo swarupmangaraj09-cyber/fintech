@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../data/sample.dart';
+import '../data/ledger.dart' show LeftOut;
 import '../model.dart';
 import 'colors.dart';
+import 'fix_sheet.dart';
 import 'widgets.dart';
 
 class SpentPage extends StatefulWidget {
@@ -17,14 +19,15 @@ class _SpentPageState extends State<SpentPage> {
   String? open;
   int sel = 11;
 
-  int total(CatData c) => (yearly[c.id] ?? [c.amount]).fold<int>(0, (a, b) => a + b);
+  int total(CatData c) => (model.ledger.yearly[c.id] ?? [c.amount]).fold<int>(0, (a, b) => a + b);
 
   @override
   Widget build(BuildContext context) {
-    final cats = [...categories];
+    final l = model.ledger;
+    final cats = [...l.categories];
     if (year) cats.sort((a, b) => total(b).compareTo(total(a)));
-    final monthTotal = categories.fold<int>(0, (a, c) => a + c.amount);
-    final yearTotal = categories.fold<int>(0, (a, c) => a + total(c));
+    final monthTotal = l.categories.fold<int>(0, (a, c) => a + c.amount);
+    final yearTotal = l.categories.fold<int>(0, (a, c) => a + total(c));
     final t = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Where it went')),
@@ -48,15 +51,35 @@ class _SpentPageState extends State<SpentPage> {
                 ? BigNumber('Total spent, last 12 months', rs(yearTotal), small: '${rs(yearTotal ~/ 12)} a month, on average')
                 : BigNumber('Spent this month', rs(monthTotal), small: 'Money you invest is not spending. See the Own tab.'),
           ),
+          if (cats.isEmpty) const Text('No spending found yet.'),
           for (final c in cats) _row(c, t),
+          if (!year && l.leftOut.isNotEmpty) _leftOut(l.leftOut, t),
         ]),
       ),
     );
   }
 
+  Widget _leftOut(List<LeftOut> items, TextTheme t) => Card(
+        margin: const EdgeInsets.only(bottom: 10),
+        child: ExpansionTile(
+          title: Text('Left out of spending (${items.length})'),
+          subtitle: const Text('Card bill payments, refunds and money moved between your own accounts'),
+          children: [
+            for (final x in items)
+              ListTile(
+                dense: true,
+                title: Text('${rs((x.txn.amountPaise + 50) ~/ 100)} · ${x.txn.party.isEmpty ? 'Payment' : x.txn.party}'),
+                subtitle: Text('${x.txn.day.d} ${monthNames[x.txn.day.m - 1]} · ${x.reason}'),
+                onTap: () => showFixSheet(context, x.txn),
+              ),
+          ],
+        ),
+      );
+
   Widget _row(CatData c, TextTheme t) {
     final isOpen = open == c.id;
-    final series = yearly[c.id]!;
+    final l = model.ledger;
+    final series = l.yearly[c.id] ?? List<int>.filled(12, 0);
     final avg = total(c) ~/ 12;
     final cap = model.capsRupees[c.id];
     final alerts = [for (final a in model.alerts()) if (a.category == c.id) a];
@@ -93,11 +116,16 @@ class _SpentPageState extends State<SpentPage> {
                     selected: sel,
                     onSelect: (i) => setState(() => sel = i),
                     color: spentColor,
-                    label: 'Spending on ${c.name}'),
-                MonthDetail(values: series, selected: sel, what: 'spent'),
+                    label: 'Spending on ${c.name}',
+                    months: l.months),
+                MonthDetail(values: series, selected: sel, what: 'spent', months: l.months, note: l.real ? '' : 'Sample figures.'),
               ] else ...[
-                Text('Each payment in December', style: t.bodySmall),
-                for (final x in c.tx) MoneyLine('${x.when}  ${x.what}', rs(x.amount)),
+                Text('Each payment in ${monthLong[l.months.last.$2 - 1]}${l.real ? '. Tap one to change where it belongs.' : ''}', style: t.bodySmall),
+                for (final x in c.tx)
+                  InkWell(
+                    onTap: x.id == null || l.byId[x.id] == null ? null : () => showFixSheet(context, l.byId[x.id]!),
+                    child: MoneyLine('${x.when}  ${x.what}', rs(x.amount)),
+                  ),
               ],
               const SizedBox(height: 8),
               if (c.id == 'loans')
