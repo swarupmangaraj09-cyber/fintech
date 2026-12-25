@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/caps.dart' show formatInr;
 import '../data/sample.dart';
+import '../model.dart';
 import 'colors.dart';
 
 /// Whole rupees to "₹1,20,000".
@@ -43,7 +44,10 @@ class Section extends StatelessWidget {
   final String? title;
   final String? subtitle;
   final Widget child;
-  const Section({super.key, this.title, this.subtitle, required this.child});
+
+  /// This part still shows sample figures. Marked only once the rest of the app shows real ones.
+  final bool sample;
+  const Section({super.key, this.title, this.subtitle, required this.child, this.sample = false});
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +57,7 @@ class Section extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (sample && model.ledger.real) Text('SAMPLE FIGURES', style: t.labelSmall?.copyWith(color: warnColor)),
           if (title != null) Text(title!, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           if (subtitle != null)
             Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle!, style: t.bodySmall)),
@@ -62,6 +67,27 @@ class Section extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Shown on a page that has not moved to the person's own figures yet.
+class SampleBanner extends StatelessWidget {
+  const SampleBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: model,
+        builder: (context, _) {
+          if (!model.ledger.real) return const SizedBox.shrink();
+          return Card(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            margin: const EdgeInsets.only(bottom: 12),
+            child: const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text('This page still shows sample figures. It switches to your own in a later step.'),
+            ),
+          );
+        },
+      );
 }
 
 class MoneyLine extends StatelessWidget {
@@ -145,6 +171,7 @@ class MonthBars extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final Color color;
   final String label;
+  final List<(int, int)> months;
   const MonthBars({
     super.key,
     required this.values,
@@ -152,11 +179,12 @@ class MonthBars extends StatelessWidget {
     required this.onSelect,
     required this.color,
     required this.label,
+    this.months = sampleMonths,
   });
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: '$label each month this year. Selected: ${monthNames[selected]}, ${rs(values[selected])}',
+        label: '$label each month this year. Selected: ${monthNames[months[selected].$2 - 1]}, ${rs(values[selected])}',
         child: LayoutBuilder(builder: (context, c) {
           final w = c.maxWidth;
           return GestureDetector(
@@ -164,7 +192,7 @@ class MonthBars extends StatelessWidget {
             onTapDown: (d) => onSelect((d.localPosition.dx / (w / values.length)).floor().clamp(0, values.length - 1)),
             child: CustomPaint(
               size: Size(w, 150),
-              painter: _BarsPainter(values, selected, color, Theme.of(context).colorScheme.onSurfaceVariant),
+              painter: _BarsPainter(values, selected, color, Theme.of(context).colorScheme.onSurfaceVariant, months),
             ),
           );
         }),
@@ -177,13 +205,14 @@ void _text(Canvas canvas, String s, Offset at, TextStyle style, {bool centre = t
   tp.paint(canvas, Offset(dx, at.dy));
 }
 
-const _letters = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+String _letter((int, int) m) => 'JFMAMJJASOND'[m.$2 - 1];
 
 class _BarsPainter extends CustomPainter {
   final List<int> v;
   final int sel;
   final Color color, ink;
-  _BarsPainter(this.v, this.sel, this.color, this.ink);
+  final List<(int, int)> months;
+  _BarsPainter(this.v, this.sel, this.color, this.ink, this.months);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -197,13 +226,13 @@ class _BarsPainter extends CustomPainter {
       final r = RRect.fromRectAndRadius(
           Rect.fromLTWH(i * slot + slot * 0.18, top + h - bh, slot * 0.64, bh), const Radius.circular(3));
       canvas.drawRRect(r, Paint()..color = i == sel ? color : color.withValues(alpha: 0.4));
-      _text(canvas, _letters[i], Offset(i * slot + slot / 2, size.height - labelH + 3),
+      _text(canvas, _letter(months[i]), Offset(i * slot + slot / 2, size.height - labelH + 3),
           TextStyle(fontSize: 11, color: ink, fontWeight: i == sel ? FontWeight.w700 : FontWeight.w400));
     }
   }
 
   @override
-  bool shouldRepaint(_BarsPainter o) => o.v != v || o.sel != sel || o.color != color;
+  bool shouldRepaint(_BarsPainter o) => o.v != v || o.sel != sel || o.color != color || o.months != months;
 }
 
 /// A line over twelve months. It zooms in on the range, so it does not start at zero.
@@ -213,6 +242,7 @@ class MonthLine extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final Color color;
   final String label;
+  final List<(int, int)> months;
   const MonthLine({
     super.key,
     required this.values,
@@ -220,11 +250,12 @@ class MonthLine extends StatelessWidget {
     required this.onSelect,
     required this.color,
     required this.label,
+    this.months = sampleMonths,
   });
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: '$label each month this year. Selected: ${monthNames[selected]}, ${rs(values[selected])}',
+        label: '$label each month this year. Selected: ${monthNames[months[selected].$2 - 1]}, ${rs(values[selected])}',
         child: LayoutBuilder(builder: (context, c) {
           final w = c.maxWidth;
           const left = 44.0;
@@ -237,7 +268,7 @@ class MonthLine extends StatelessWidget {
             child: CustomPaint(
               size: Size(w, 150),
               painter: _LinePainter(values, selected, color, Theme.of(context).colorScheme.onSurfaceVariant,
-                  Theme.of(context).dividerColor),
+                  Theme.of(context).dividerColor, months),
             ),
           );
         }),
@@ -248,7 +279,8 @@ class _LinePainter extends CustomPainter {
   final List<int> v;
   final int sel;
   final Color color, ink, grid;
-  _LinePainter(this.v, this.sel, this.color, this.ink, this.grid);
+  final List<(int, int)> months;
+  _LinePainter(this.v, this.sel, this.color, this.ink, this.grid, this.months);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -283,13 +315,13 @@ class _LinePainter extends CustomPainter {
     canvas.drawLine(Offset(x(sel), top), Offset(x(sel), top + h), Paint()..color = color.withValues(alpha: 0.5));
     canvas.drawCircle(Offset(x(sel), y(v[sel])), 4.5, Paint()..color = color);
     for (var i = 0; i < n; i++) {
-      _text(canvas, _letters[i], Offset(x(i), size.height - labelH + 3),
+      _text(canvas, _letter(months[i]), Offset(x(i), size.height - labelH + 3),
           TextStyle(fontSize: 11, color: ink, fontWeight: i == sel ? FontWeight.w700 : FontWeight.w400));
     }
   }
 
   @override
-  bool shouldRepaint(_LinePainter o) => o.v != v || o.sel != sel || o.color != color;
+  bool shouldRepaint(_LinePainter o) => o.v != v || o.sel != sel || o.color != color || o.months != months;
 }
 
 /// What the selected month shows, against the year's average.
@@ -297,7 +329,18 @@ class MonthDetail extends StatelessWidget {
   final List<int> values;
   final int selected;
   final String what;
-  const MonthDetail({super.key, required this.values, required this.selected, required this.what});
+  final List<(int, int)> months;
+
+  /// Added after the last line, for example "Sample figures."
+  final String note;
+  const MonthDetail({
+    super.key,
+    required this.values,
+    required this.selected,
+    required this.what,
+    this.months = sampleMonths,
+    this.note = 'Sample figures.',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -314,12 +357,12 @@ class MonthDetail extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${monthNames[selected]} 2026: $what ${rs(v)}', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        Text('${monthNames[months[selected].$2 - 1]} ${months[selected].$1}: $what ${rs(v)}', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
         Text(
-            'The year’s average is ${rs(avg)}.'
-            '${prev != null ? ' ${change(v, prev)} ${monthNames[selected - 1]} (${rs(prev)}).' : ''}',
+            'The 12-month average is ${rs(avg)}.'
+            '${prev != null ? ' ${change(v, prev)} ${monthNames[months[selected - 1].$2 - 1]} (${rs(prev)}).' : ''}',
             style: t.bodySmall),
-        Text('Tap a month to see it. Jan to Dec 2026, sample figures.', style: t.bodySmall),
+        Text('Tap a month to see it.${note.isEmpty ? '' : ' $note'}', style: t.bodySmall),
       ]),
     );
   }

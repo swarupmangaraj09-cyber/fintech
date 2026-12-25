@@ -9,12 +9,19 @@ import '../core/types.dart';
 
 const today = Ymd(2026, 12, 21);
 const incomeMonthly = 120000;
+/// Jan to Dec 2026, the twelve months the sample figures cover.
+const sampleMonths = <(int, int)>[
+  (2026, 1), (2026, 2), (2026, 3), (2026, 4), (2026, 5), (2026, 6),
+  (2026, 7), (2026, 8), (2026, 9), (2026, 10), (2026, 11), (2026, 12),
+];
+
 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 class Tx {
   final String when, what;
   final int amount;
-  const Tx(this.when, this.what, this.amount);
+  final String? id; // set for real payments, so the person can change their category
+  const Tx(this.when, this.what, this.amount, {this.id});
 }
 
 class CatData {

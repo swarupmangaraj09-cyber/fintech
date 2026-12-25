@@ -21,7 +21,7 @@ jobs:
         working-directory: app
         run: |
           flutter create . --platforms=android --project-name fm_app --org app.financemanager
-          sed -i 's/android:label="[^"]*"/android:label="Finance Manager"/' android/app/src/main/AndroidManifest.xml
+          ./android_overlay/apply.sh
       - run: flutter pub get
         working-directory: app
       - name: Build
