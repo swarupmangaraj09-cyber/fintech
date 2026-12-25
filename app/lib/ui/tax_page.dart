@@ -5,7 +5,6 @@ import '../core/types.dart' show Ymd;
 import '../data/news.dart';
 import '../data/sample.dart';
 import '../model.dart';
-import 'colors.dart';
 import 'news_page.dart';
 import 'widgets.dart';
 

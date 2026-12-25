@@ -15,7 +15,7 @@ class NewsPage extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text('Open a note to see what it touches in your money and what people commonly do.', style: t.bodyMedium),
         const SizedBox(height: 8),
-        Chip(label: const Text('Sample notes'), visualDensity: VisualDensity.compact),
+        const Chip(label: Text('Sample notes'), visualDensity: VisualDensity.compact),
         const SizedBox(height: 8),
         for (final n in model.visibleNews) _card(context, n, t),
         Text(
