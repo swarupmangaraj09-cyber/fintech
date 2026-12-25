@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/ledger.dart';
-import '../data/sample.dart' show monthNames;
+import '../data/sample.dart' show monthLong, monthNames;
 import '../data/stored.dart';
 import '../model.dart';
 import 'colors.dart';
@@ -27,7 +27,7 @@ class HomePage extends StatelessWidget {
         final m = l.months.last;
         return Scaffold(
           appBar: AppBar(
-            title: Text('${monthNames[m.$2 - 1]} ${m.$1}'),
+            title: Text('${monthLong[m.$2 - 1]} ${m.$1}'),
             actions: [
               IconButton(
                 tooltip: 'Your data',

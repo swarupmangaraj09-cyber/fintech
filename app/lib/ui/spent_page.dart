@@ -120,7 +120,7 @@ class _SpentPageState extends State<SpentPage> {
                     months: l.months),
                 MonthDetail(values: series, selected: sel, what: 'spent', months: l.months, note: l.real ? '' : 'Sample figures.'),
               ] else ...[
-                Text('Each payment in ${monthNames[l.months.last.$2 - 1]}${l.real ? '. Tap one to change where it belongs.' : ''}', style: t.bodySmall),
+                Text('Each payment in ${monthLong[l.months.last.$2 - 1]}${l.real ? '. Tap one to change where it belongs.' : ''}', style: t.bodySmall),
                 for (final x in c.tx)
                   InkWell(
                     onTap: x.id == null || l.byId[x.id] == null ? null : () => showFixSheet(context, l.byId[x.id]!),

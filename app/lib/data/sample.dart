@@ -15,6 +15,11 @@ const sampleMonths = <(int, int)>[
   (2026, 7), (2026, 8), (2026, 9), (2026, 10), (2026, 11), (2026, 12),
 ];
 
+const monthLong = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+
 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 class Tx {
